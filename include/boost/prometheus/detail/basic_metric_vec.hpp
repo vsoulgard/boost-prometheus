@@ -147,7 +147,7 @@ protected:
 
     // Sorted labels and original index for serialization.
     boost::container::small_vector<std::pair<std::string, std::size_t>, metric_vec::key_static_size> labels_;
-    // Contains both format prefixes.
+    // Contains both text format prefixes: Prometheus 0.0.4, OpenMetrics 1.0
     std::string both_format_prefixes_;
     // Headers point to header part of prefix string.
     std::string_view prometheus_header_sv_;
@@ -155,6 +155,10 @@ protected:
     // Metric name points to name part of prefix string,
     // instead of creating another string for name.
     std::string_view metric_name_sv_;
+    // PrometheusProto MetricFamily metadata: no record delimiter and no Metric
+    // entries. The delimiter is written at scrape time (5-byte padded varint)
+    // because children may be inserted concurrently while we iterate.
+    std::string proto_prefix_;
 
     /**
      * \brief Initializes the vector: validates the name and labels,

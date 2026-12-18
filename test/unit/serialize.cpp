@@ -3386,204 +3386,124 @@ BOOST_AUTO_TEST_CASE(empty_openmetrics_1_0)
 }
 
 BOOST_AUTO_TEST_CASE(counter_prometheus_0_0_4)
-{
-    test_counter_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_counter_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_non_atomic_prometheus_0_0_4)
-{
-    test_counter_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_counter_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_openmetrics_1_0)
-{
-    test_counter_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_counter_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_non_atomic_openmetrics_1_0)
-{
-    test_counter_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_counter_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_vec_prometheus_0_0_4)
-{
-    test_counter_vec_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_counter_vec_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_vec_non_atomic_prometheus_0_0_4)
-{
-    test_counter_vec_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_counter_vec_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_vec_openmetrics_1_0)
-{
-    test_counter_vec_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_counter_vec_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(counter_vec_non_atomic_openmetrics_1_0)
-{
-    test_counter_vec_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_counter_vec_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_prometheus_0_0_4)
-{
-    test_int_counter_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_int_counter_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_non_atomic_prometheus_0_0_4)
-{
-    test_int_counter_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_int_counter_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_openmetrics_1_0)
-{
-    test_int_counter_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_int_counter_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_non_atomic_openmetrics_1_0)
-{
-    test_int_counter_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_int_counter_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_vec_prometheus_0_0_4)
-{
-    test_int_counter_vec_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_int_counter_vec_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_vec_non_atomic_prometheus_0_0_4)
-{
-    test_int_counter_vec_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_int_counter_vec_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_vec_openmetrics_1_0)
-{
-    test_int_counter_vec_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_int_counter_vec_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_counter_vec_non_atomic_openmetrics_1_0)
-{
-    test_int_counter_vec_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_int_counter_vec_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_prometheus_0_0_4)
-{
-    test_gauge_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_gauge_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_non_atomic_prometheus_0_0_4)
-{
-    test_gauge_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_gauge_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_openmetrics_1_0)
-{
-    test_gauge_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_gauge_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_non_atomic_openmetrics_1_0)
-{
-    test_gauge_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_gauge_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_vec_prometheus_0_0_4)
-{
-    test_gauge_vec_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_gauge_vec_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_vec_non_atomic_prometheus_0_0_4)
-{
-    test_gauge_vec_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_gauge_vec_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_vec_openmetrics_1_0)
-{
-    test_gauge_vec_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_gauge_vec_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(gauge_vec_non_atomic_openmetrics_1_0)
-{
-    test_gauge_vec_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_gauge_vec_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_prometheus_0_0_4)
-{
-    test_int_gauge_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_int_gauge_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_non_atomic_prometheus_0_0_4)
-{
-    test_int_gauge_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_int_gauge_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_openmetrics_1_0)
-{
-    test_int_gauge_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_int_gauge_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_non_atomic_openmetrics_1_0)
-{
-    test_int_gauge_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_int_gauge_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_vec_prometheus_0_0_4)
-{
-    test_int_gauge_vec_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_int_gauge_vec_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_vec_non_atomic_prometheus_0_0_4)
-{
-    test_int_gauge_vec_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_int_gauge_vec_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_vec_openmetrics_1_0)
-{
-    test_int_gauge_vec_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_int_gauge_vec_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(int_gauge_vec_non_atomic_openmetrics_1_0)
-{
-    test_int_gauge_vec_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_int_gauge_vec_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_prometheus_0_0_4)
-{
-    test_histogram_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_histogram_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_non_atomic_prometheus_0_0_4)
-{
-    test_histogram_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_histogram_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_openmetrics_1_0)
-{
-    test_histogram_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_histogram_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_non_atomic_openmetrics_1_0)
-{
-    test_histogram_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_histogram_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_vec_prometheus_0_0_4)
-{
-    test_histogram_vec_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_histogram_vec_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_vec_non_atomic_prometheus_0_0_4)
-{
-    test_histogram_vec_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_histogram_vec_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_vec_openmetrics_1_0)
-{
-    test_histogram_vec_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_histogram_vec_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(histogram_vec_non_atomic_openmetrics_1_0)
-{
-    test_histogram_vec_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_histogram_vec_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(concurrent_histogram_openmetrics_1_0, * boost::unit_test::tolerance(1e-9))
 {
@@ -3662,24 +3582,16 @@ BOOST_AUTO_TEST_CASE(concurrent_histogram_openmetrics_1_0, * boost::unit_test::t
 }
 
 BOOST_AUTO_TEST_CASE(gaugehistogram_prometheus_0_0_4)
-{
-    test_gaugehistogram_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_gaugehistogram_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(gaugehistogram_non_atomic_prometheus_0_0_4)
-{
-    test_gaugehistogram_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_gaugehistogram_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(gaugehistogram_openmetrics_1_0)
-{
-    test_gaugehistogram_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_gaugehistogram_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(gaugehistogram_non_atomic_openmetrics_1_0)
-{
-    test_gaugehistogram_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_gaugehistogram_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(info_prometheus_0_0_4)
 {
@@ -3845,124 +3757,76 @@ BOOST_AUTO_TEST_CASE(concurrent_gaugehistogram_openmetrics_1_0, * boost::unit_te
 }
 
 BOOST_AUTO_TEST_CASE(info_vec_prometheus_0_0_4)
-{
-    test_info_vec_prometheus_0_0_4<atomic_policy<true>>();
-}
+{ test_info_vec_prometheus_0_0_4<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(info_vec_non_atomic_prometheus_0_0_4)
-{
-    test_info_vec_prometheus_0_0_4<atomic_policy<false>>();
-}
+{ test_info_vec_prometheus_0_0_4<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(info_vec_openmetrics_1_0)
-{
-    test_info_vec_openmetrics_1_0<atomic_policy<true>>();
-}
+{ test_info_vec_openmetrics_1_0<atomic_policy<true>>(); }
 
 BOOST_AUTO_TEST_CASE(info_vec_non_atomic_openmetrics_1_0)
-{
-    test_info_vec_openmetrics_1_0<atomic_policy<false>>();
-}
+{ test_info_vec_openmetrics_1_0<atomic_policy<false>>(); }
 
 BOOST_AUTO_TEST_CASE(static_counter_prometheus_0_0_4)
-{
-    test_static_counter_prometheus_0_0_4<atomic_policy<true>, "atom">();
-}
+{ test_static_counter_prometheus_0_0_4<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_counter_non_atomic_prometheus_0_0_4)
-{
-    test_static_counter_prometheus_0_0_4<atomic_policy<false>, "non_atom">();
-}
+{ test_static_counter_prometheus_0_0_4<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_counter_openmetrics_1_0)
-{
-    test_static_counter_openmetrics_1_0<atomic_policy<true>, "atom">();
-}
+{ test_static_counter_openmetrics_1_0<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_counter_non_atomic_openmetrics_1_0)
-{
-    test_static_counter_openmetrics_1_0<atomic_policy<false>, "non_atom">();
-}
+{ test_static_counter_openmetrics_1_0<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_counter_prometheus_0_0_4)
-{
-    test_static_int_counter_prometheus_0_0_4<atomic_policy<true>, "atom">();
-}
+{ test_static_int_counter_prometheus_0_0_4<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_counter_non_atomic_prometheus_0_0_4)
-{
-    test_static_int_counter_prometheus_0_0_4<atomic_policy<false>, "non_atom">();
-}
+{ test_static_int_counter_prometheus_0_0_4<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_counter_openmetrics_1_0)
-{
-    test_static_int_counter_openmetrics_1_0<atomic_policy<true>, "atom">();
-}
+{ test_static_int_counter_openmetrics_1_0<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_counter_non_atomic_openmetrics_1_0)
-{
-    test_static_int_counter_openmetrics_1_0<atomic_policy<false>, "non_atom">();
-}
+{ test_static_int_counter_openmetrics_1_0<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_gauge_prometheus_0_0_4)
-{
-    test_static_gauge_prometheus_0_0_4<atomic_policy<true>, "atom">();
-}
+{ test_static_gauge_prometheus_0_0_4<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_gauge_non_atomic_prometheus_0_0_4)
-{
-    test_static_gauge_prometheus_0_0_4<atomic_policy<false>, "non_atom">();
-}
+{ test_static_gauge_prometheus_0_0_4<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_gauge_openmetrics_1_0)
-{
-    test_static_gauge_openmetrics_1_0<atomic_policy<true>, "atom">();
-}
+{ test_static_gauge_openmetrics_1_0<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_gauge_non_atomic_openmetrics_1_0)
-{
-    test_static_gauge_openmetrics_1_0<atomic_policy<false>, "non_atom">();
-}
+{ test_static_gauge_openmetrics_1_0<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_gauge_prometheus_0_0_4)
-{
-    test_static_int_gauge_prometheus_0_0_4<atomic_policy<true>, "atom">();
-}
+{ test_static_int_gauge_prometheus_0_0_4<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_gauge_non_atomic_prometheus_0_0_4)
-{
-    test_static_int_gauge_prometheus_0_0_4<atomic_policy<false>, "non_atom">();
-}
+{ test_static_int_gauge_prometheus_0_0_4<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_gauge_openmetrics_1_0)
-{
-    test_static_int_gauge_openmetrics_1_0<atomic_policy<true>, "atom">();
-}
+{ test_static_int_gauge_openmetrics_1_0<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_int_gauge_non_atomic_openmetrics_1_0)
-{
-    test_static_int_gauge_openmetrics_1_0<atomic_policy<false>, "non_atom">();
-}
+{ test_static_int_gauge_openmetrics_1_0<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_histogram_prometheus_0_0_4)
-{
-    test_static_histogram_prometheus_0_0_4<atomic_policy<true>, "atom">();
-}
+{ test_static_histogram_prometheus_0_0_4<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_histogram_non_atomic_prometheus_0_0_4)
-{
-    test_static_histogram_prometheus_0_0_4<atomic_policy<false>, "non_atom">();
-}
+{ test_static_histogram_prometheus_0_0_4<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_histogram_openmetrics_1_0)
-{
-    test_static_histogram_openmetrics_1_0<atomic_policy<true>, "atom">();
-}
+{ test_static_histogram_openmetrics_1_0<atomic_policy<true>, "atom">(); }
 
 BOOST_AUTO_TEST_CASE(static_histogram_non_atomic_openmetrics_1_0)
-{
-    test_static_histogram_openmetrics_1_0<atomic_policy<false>, "non_atom">();
-}
+{ test_static_histogram_openmetrics_1_0<atomic_policy<false>, "non_atom">(); }
 
 BOOST_AUTO_TEST_CASE(concurrent_static_histogram_openmetrics_1_0, * boost::unit_test::tolerance(1e-9))
 {
@@ -4039,7 +3903,6 @@ BOOST_AUTO_TEST_CASE(concurrent_static_histogram_openmetrics_1_0, * boost::unit_
     BOOST_TEST(!std::isnan(sum));
     BOOST_TEST(sum == 400.0);
 }
-
 
 BOOST_AUTO_TEST_CASE(static_info_prometheus_0_0_4)
 {

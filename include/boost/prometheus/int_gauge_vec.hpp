@@ -12,9 +12,12 @@
 #include <boost/prometheus/metric_options.hpp>
 
 #include <boost/prometheus/detail/basic_metric_vec.hpp>
+#include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
+#include <boost/prometheus/detail/export/metric_type_string.hpp>
 #include <boost/prometheus/detail/export/serialize_name_with_labels.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_name_with_labels.hpp>
 
 namespace boost::prometheus {
 
@@ -96,13 +99,22 @@ class int_gauge_vec : public detail::basic_metric_vec<
 
     // Called in base_type::with_labels_impl
     template <typename LabelsType, typename LabelValuesType>
-    std::string init_params(std::string_view metric_name, const LabelsType& labels, const LabelValuesType& labelvalues)
+    auto init_params(
+        std::string_view metric_name,
+        const LabelsType& labels,
+        const LabelValuesType& labelvalues)
     {
-        return detail::serialize_name_with_labels(
-            metric_name,
-            labels,
-            labelvalues
-        );
+        if constexpr (detail::supported_formats::prometheus_proto)
+        {
+            constexpr auto om_type = detail::metric_type_string<item_type>::openmetrics_type;
+            return detail::metric_item_params{
+                detail::serialize_name_with_labels(metric_name, labels, labelvalues),
+                // Proto: no name at all — the series name comes from the family,
+                // the child carries only LabelPairs and a value slot.
+                detail::serialize_proto_name_with_labels<om_type>(labels, labelvalues)
+            };
+        }
+        else detail::serialize_name_with_labels(metric_name, labels, labelvalues);
     }
 
 public:

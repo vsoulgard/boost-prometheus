@@ -8,9 +8,12 @@
 #ifndef BOOST_PROMETHEUS_IMPL_GAUGEHISTOGRAM_IPP
 #define BOOST_PROMETHEUS_IMPL_GAUGEHISTOGRAM_IPP
 
-#include <boost/prometheus/metric_options.hpp>
-
 #include <boost/prometheus/gaugehistogram.hpp>
+
+#include <boost/prometheus/detail/export/metric_type_string.hpp>
+#include <boost/prometheus/detail/export/serialize_header.hpp>
+#include <boost/prometheus/detail/export/serialize_histogram_names.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_histogram_names.hpp>
 
 namespace boost::prometheus {
 
@@ -18,9 +21,10 @@ template <typename AtomicPolicy>
 gaugehistogram<AtomicPolicy>::internal_type
 gaugehistogram<AtomicPolicy>::init_internal(std::string_view name, const histogram_opts& options)
 {
+    constexpr auto om_type = detail::metric_type_string<gaugehistogram>::openmetrics_type;
     auto headers = detail::serialize_header<
         detail::metric_type_string<gaugehistogram>::prometheus_type,
-        detail::metric_type_string<gaugehistogram>::openmetrics_type
+        om_type
     >(name, options);
     // Fallback 0.0.4 format headers (serialized as gauges)
     auto sum_header = detail::serialize_header<
@@ -44,6 +48,7 @@ gaugehistogram<AtomicPolicy>::init_internal(std::string_view name, const histogr
         bucket_boundaries = default_buckets::values;
     }
     auto histogram_names = detail::serialize_gaugehistogram_names(name, bucket_boundaries);
+    auto proto = detail::serialize_proto_histogram_names<om_type>(name, options, bucket_boundaries);
     return internal_type(
         std::move(headers.base_string),
         headers.openmetrics_prefix_offset,
@@ -53,7 +58,8 @@ gaugehistogram<AtomicPolicy>::init_internal(std::string_view name, const histogr
         histogram_names.sum_offset,
         histogram_names.count_offset,
         std::move(sum_header.base_string),
-        std::move(count_header.base_string)
+        std::move(count_header.base_string),
+        std::move(proto)
     );
 }
 

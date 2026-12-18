@@ -12,6 +12,8 @@
 
 #include <boost/prometheus/detail/basic_metric_vec.hpp>
 
+#include <boost/prometheus/detail/export/serialize_proto_header.hpp>
+
 namespace boost::prometheus::detail {
 
 template <typename AtomicPolicy, typename DerivedType, typename ItemType, typename OptionsType>
@@ -36,29 +38,33 @@ init(std::string_view name, OptionsType&& options, SpanType&& labels)
     // Sort labels
     std::sort(labels_.begin(), labels_.end());
     // Format prefixes
-    auto prefixes = serialize_prefix<
-        detail::metric_type_string<item_type>::prometheus_type,
-        detail::metric_type_string<item_type>::openmetrics_type,
-        true, false, true
-    >(name, options);
+    constexpr auto prom_type = detail::metric_type_string<item_type>::prometheus_type;
+    constexpr auto om_type   = detail::metric_type_string<item_type>::openmetrics_type;
+
+    auto prefixes = serialize_prefix<prom_type, om_type, true, false, true>(name, options);
+    // PrometheusProto family metadata. The OpenMetrics type string is the single
+    // source of truth: counter -> COUNTER + "_total", info -> GAUGE + "_info",
+    // gaugehistogram -> GAUGE_HISTOGRAM with the bare name.
+    auto proto_header = serialize_proto_header<om_type>(name, options);
+    proto_prefix_ = std::move(proto_header.base_string);
+
+    const std::size_t text_size = prefixes.base_string.size();
     both_format_prefixes_ = std::move(prefixes.base_string);
-    prometheus_header_sv_ = std::string_view(both_format_prefixes_).substr(
-        0,
-        prefixes.metric_name_offset
-    );
+
+    const std::string_view all(both_format_prefixes_);
+    prometheus_header_sv_ = all.substr(0, prefixes.metric_name_offset);
     if (prefixes.openmetrics_prefix_offset != 0)
     {
-        openmetrics_header_sv_ = std::string_view(both_format_prefixes_).substr(
+        // Text part ends at text_size, the proto header follows it.
+        openmetrics_header_sv_ = all.substr(
             prefixes.openmetrics_prefix_offset,
-            both_format_prefixes_.size() - prefixes.openmetrics_prefix_offset);
+            text_size - prefixes.openmetrics_prefix_offset);
     }
     else
     {
         openmetrics_header_sv_ = prometheus_header_sv_;
     }
-    metric_name_sv_ = std::string_view(both_format_prefixes_).substr(
-        prefixes.metric_name_offset,
-        name.size());
+    metric_name_sv_ = all.substr(prefixes.metric_name_offset, name.size());
     BOOST_ASSERT(metric_name_sv_ == name);
 }
 

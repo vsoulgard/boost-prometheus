@@ -8,9 +8,11 @@
 #ifndef BOOST_PROMETHEUS_DETAIL_HISTOGRAM_INTERNAL_HPP
 #define BOOST_PROMETHEUS_DETAIL_HISTOGRAM_INTERNAL_HPP
 
+
 #include <boost/prometheus/detail/basic_metric_internal.hpp>
 #include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/histogram_bucket_value.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 #include <boost/prometheus/detail/string_buffer.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
@@ -20,14 +22,18 @@
 #include <vector>
 #include <string>
 #include <span>
+#include <tuple>
 
 namespace boost::prometheus::detail {
 
 BOOST_PROMETHEUS_MSVC_DISABLE_ALIGN_WARNING
-template <typename AtomicPolicyType, bool HasBaseString = true, bool HasPrefixSVs = true>
+template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
 struct histogram_internal : public basic_metric_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>
 {
     using base_type = basic_metric_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>;
+
+    static constexpr bool has_proto = supported_formats::prometheus_proto;
+    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_cache, std::tuple<>>;
 
     using sum_type = std::conditional_t<
         AtomicPolicyType::enabled,
@@ -86,12 +92,20 @@ struct histogram_internal : public basic_metric_internal<AtomicPolicyType, HasBa
     const std::string_view sum_name_sv_;
     const std::string_view count_name_sv_;
 
+    // PrometheusProto: cached bytes with fixed-width holes for counts and sum.
+    // Delimiter and all length prefixes are precomputed: patching a value never
+    // changes the size, so nothing has to be re-serialized at scrape time.
+    [[no_unique_address]]
+    const proto_cache_type proto_;
+
     buffers_type init_buffers() noexcept;
 
     std::vector<std::string_view> init_bucket_names(
         const std::string& base_histogram_string,
         const std::vector<std::size_t>& bucket_offsets,
         std::size_t sum_offset);
+
+    void check_proto() const;
 
     histogram_internal(
         std::span<const double> bucket_boundaries,
@@ -110,6 +124,26 @@ struct histogram_internal : public basic_metric_internal<AtomicPolicyType, HasBa
         std::size_t sum_offset,
         std::size_t count_offset
     ) requires (HasBaseString && HasPrefixSVs);
+
+    histogram_internal(
+        std::span<const double> bucket_boundaries,
+        std::string&& base_histogram_string,
+        const std::vector<std::size_t>& bucket_offsets,
+        std::size_t sum_offset,
+        std::size_t count_offset,
+        proto_cache_type&& proto
+    ) requires (!(HasBaseString && HasPrefixSVs) && has_proto);
+
+    histogram_internal(
+        std::string&& base_string,
+        std::size_t openmetrics_prefix_offset,
+        std::span<const double> bucket_boundaries,
+        std::string&& base_histogram_string,
+        const std::vector<std::size_t>& bucket_offsets,
+        std::size_t sum_offset,
+        std::size_t count_offset,
+        proto_cache_type&& proto
+    ) requires (HasBaseString && HasPrefixSVs && has_proto);
 
     consteval static bool is_atomic() { return AtomicPolicyType::enabled; }
 

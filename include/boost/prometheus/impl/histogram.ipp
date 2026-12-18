@@ -8,9 +8,12 @@
 #ifndef BOOST_PROMETHEUS_IMPL_HISTOGRAM_IPP
 #define BOOST_PROMETHEUS_IMPL_HISTOGRAM_IPP
 
-#include <boost/prometheus/metric_options.hpp>
-
 #include <boost/prometheus/histogram.hpp>
+
+#include <boost/prometheus/detail/export/metric_type_string.hpp>
+#include <boost/prometheus/detail/export/serialize_header.hpp>
+#include <boost/prometheus/detail/export/serialize_histogram_names.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_histogram_names.hpp>
 
 namespace boost::prometheus {
 
@@ -18,9 +21,10 @@ template <typename AtomicPolicy>
 histogram<AtomicPolicy>::internal_type
 histogram<AtomicPolicy>::init_internal(std::string_view name, const histogram_opts& options)
 {
+    constexpr auto om_type = detail::metric_type_string<histogram>::openmetrics_type;
     auto headers = detail::serialize_header<
         detail::metric_type_string<histogram>::prometheus_type,
-        detail::metric_type_string<histogram>::openmetrics_type
+        om_type
     >(name, options);
 
     std::span<const double> bucket_boundaries;
@@ -33,6 +37,9 @@ histogram<AtomicPolicy>::init_internal(std::string_view name, const histogram_op
         bucket_boundaries = default_buckets::values;
     }
     auto histogram_names = detail::serialize_histogram_names(name, bucket_boundaries);
+    // Complete delimited MetricFamily: name/help/type/unit + Histogram with
+    // fixed-width holes for cumulative_count / sample_count / sample_sum.
+    auto proto = detail::serialize_proto_histogram_names<om_type>(name, options, bucket_boundaries);
     return internal_type(
         std::move(headers.base_string),
         headers.openmetrics_prefix_offset,
@@ -40,7 +47,8 @@ histogram<AtomicPolicy>::init_internal(std::string_view name, const histogram_op
         std::move(histogram_names.base_string),
         histogram_names.buckets_offsets,
         histogram_names.sum_offset,
-        histogram_names.count_offset
+        histogram_names.count_offset,
+        std::move(proto)
     );
 }
 

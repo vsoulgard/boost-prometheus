@@ -12,9 +12,11 @@
 #include <boost/prometheus/metric_options.hpp>
 
 #include <boost/prometheus/detail/basic_metric_vec.hpp>
+#include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 #include <boost/prometheus/detail/export/serialize_histogram_names_with_labels.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_histogram_names_with_labels.hpp>
 
 namespace boost::prometheus {
 
@@ -130,13 +132,30 @@ class histogram_vec : public detail::basic_metric_vec<
             labels,
             labelvalues
         );
-        return {
-            bucket_boundaries,
-            std::move(base_string),
-            std::move(buckets_offsets),
-            std::move(sum_offset),
-            std::move(count_offset)
-        };
+        if constexpr (detail::supported_formats::prometheus_proto)
+        {
+            // Proto: labels + Histogram skeleton. No "le" label, no _bucket/_sum/_count
+            // strings — boundaries are fixed64 and counts are fixed-width slots.
+            auto proto = detail::serialize_proto_histogram_names_with_labels<
+                detail::metric_type_string<item_type>::openmetrics_type
+            >(bucket_boundaries, labels, labelvalues);
+            return {
+                bucket_boundaries,
+                std::move(base_string),
+                std::move(buckets_offsets),
+                std::move(sum_offset),
+                std::move(count_offset),
+                std::move(proto)
+            };
+        }
+        else
+            return {
+                bucket_boundaries,
+                std::move(base_string),
+                std::move(buckets_offsets),
+                std::move(sum_offset),
+                std::move(count_offset)
+            };
     }
 
 public:

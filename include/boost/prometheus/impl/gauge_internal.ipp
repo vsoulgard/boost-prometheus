@@ -26,6 +26,18 @@ gauge_internal<T, AtomicPolicyType, HasPrefixSVs>::gauge_internal(
 : base_type(std::move(base_string), offset), value_() {}
 
 template <typename T, typename AtomicPolicyType, bool HasPrefixSVs>
+gauge_internal<T, AtomicPolicyType, HasPrefixSVs>::gauge_internal(
+    std::string&& base_string, proto_cache_type&& proto_cache)
+    requires (!HasPrefixSVs && has_proto)
+: base_type(std::move(base_string)), proto_(std::move(proto_cache)), value_() {}
+
+template <typename T, typename AtomicPolicyType, bool HasPrefixSVs>
+gauge_internal<T, AtomicPolicyType, HasPrefixSVs>::gauge_internal(
+    std::string&& base_string, std::size_t offset, proto_cache_type&& proto_cache)
+    requires (HasPrefixSVs && has_proto)
+: base_type(std::move(base_string), offset), proto_(std::move(proto_cache)), value_() {}
+
+template <typename T, typename AtomicPolicyType, bool HasPrefixSVs>
 T gauge_internal<T, AtomicPolicyType, HasPrefixSVs>::get_value() const noexcept
 {
     if constexpr (AtomicPolicyType::enabled)
