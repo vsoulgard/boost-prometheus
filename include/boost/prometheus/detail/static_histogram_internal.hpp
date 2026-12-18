@@ -10,6 +10,7 @@
 
 #include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/histogram_bucket_value.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 
 #include <boost/container/small_vector.hpp>
 
@@ -25,6 +26,10 @@ struct static_histogram_internal
 {
     template <typename T>
     static constexpr std::size_t alignment = AtomicPolicyType::enabled ? cache_line_size : alignof(T);
+
+    static constexpr bool has_proto = supported_formats::prometheus_proto;
+    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_view, std::tuple<>>;
+    using proto_header_type = std::conditional_t<has_proto, std::string_view, std::tuple<>>;
 
     using mutex_ptr_type = std::conditional_t<AtomicPolicyType::enabled, std::unique_ptr<std::mutex>, std::tuple<>>;
 
@@ -74,6 +79,9 @@ struct static_histogram_internal
         std::vector<std::string_view> bucket_names_svs_;
         std::string_view sum_name_sv_;
         std::string_view count_name_sv_;
+        // PrometheusProto: one compile-time blob for the whole Metric entry
+        [[no_unique_address]]
+        proto_cache_type proto_;
 
         decltype(buffers_) init_buffers(std::size_t bucket_count)
         {
@@ -91,9 +99,15 @@ struct static_histogram_internal
         : buffers_(init_buffers(bucket_count)), count_and_idx_()
         {
             if constexpr (AtomicPolicyType::enabled)
-            {
                 mtx_ = std::make_unique<std::mutex>();
-            }
+        }
+
+        histogram_entry(std::size_t bucket_count, proto_cache_type proto)
+        requires (has_proto)
+        : buffers_(init_buffers(bucket_count)), count_and_idx_(), proto_(proto)
+        {
+            if constexpr (AtomicPolicyType::enabled)
+                mtx_ = std::make_unique<std::mutex>();
         }
 
         void observe(double value, std::size_t count, std::size_t bucket_idx)
@@ -128,11 +142,20 @@ struct static_histogram_internal
 
     std::string_view prometheus_header_;
     std::string_view openmetrics_header_;
+    [[no_unique_address]]
+    proto_header_type proto_header_;
     boost::container::small_vector<histogram_entry, 1> entries_;
 
-    static_histogram_internal(std::string_view prometheus_header, std::string_view openmetrics_header) :
-        prometheus_header_(prometheus_header),
-        openmetrics_header_(openmetrics_header) {}
+    static_histogram_internal(std::string_view prometheus_header, std::string_view openmetrics_header)
+     : prometheus_header_(prometheus_header),
+       openmetrics_header_(openmetrics_header) {}
+
+    static_histogram_internal(std::string_view prometheus_header, std::string_view openmetrics_header,
+                              std::string_view proto_header)
+    requires (has_proto)
+    : prometheus_header_(prometheus_header),
+      openmetrics_header_(openmetrics_header),
+      proto_header_(proto_header) {}
 
     std::size_t size() const noexcept
     {
@@ -147,7 +170,14 @@ struct static_histogram_internal
     // Returns index of an entry
     std::size_t add_entry(std::size_t bucket_count)
     {
-        entries_.push_back(histogram_entry(bucket_count));
+        entries_.emplace_back(bucket_count);
+        return entries_.size() - 1;
+    }
+
+    std::size_t add_entry(std::size_t bucket_count, proto_cache_type proto)
+    requires (has_proto)
+    {
+        entries_.emplace_back(bucket_count, proto);
         return entries_.size() - 1;
     }
 

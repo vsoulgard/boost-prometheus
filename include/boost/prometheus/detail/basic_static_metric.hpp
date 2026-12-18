@@ -17,6 +17,7 @@
 #include <boost/prometheus/detail/static_labels_registrator.hpp>
 
 #include <boost/prometheus/detail/export/static_serialize_header.hpp>
+#include <boost/prometheus/detail/export/static_serialize_proto_header.hpp>
 
 #include <boost/assert.hpp>
 
@@ -62,10 +63,12 @@ public:
     }(), "Metric name must have unit as suffix");
 
     using serialized_header = static_serialize_header<derived_type, MetricName, Options...>;
+    using serialized_proto_header = static_serialize_proto_header<derived_type, MetricName, Options...>;
 
     inline static impl_type impl_ = impl_type(
         serialized_header::prometheus_format,
-        serialized_header::openmetrics_format
+        serialized_header::openmetrics_format,
+        serialized_proto_header::value
     );
 
     // Returns reference to the static internal object

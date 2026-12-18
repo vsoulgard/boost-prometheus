@@ -10,6 +10,7 @@
 
 #include <boost/prometheus/detail/export/static_serialize_bucket_name.hpp>
 #include <boost/prometheus/detail/export/static_serialize_name.hpp>
+#include <boost/prometheus/detail/export/static_serialize_proto_name.hpp>
 #include <boost/prometheus/detail/export/to_string_buffer.hpp>
 
 #include <boost/prometheus/detail/always_false.hpp>
@@ -48,12 +49,19 @@ struct static_labels_registrator
             static_int_gauge_specialization<MetricType>)
         {
             static constexpr string_buffer formatted_name = static_serialize_name<MetricType, LabelValues...>::value;
-            index = MetricType::impl_.add_entry(formatted_name);
+            index = MetricType::impl_.add_entry(
+                formatted_name,
+                static_serialize_proto_name<MetricType, LabelValues...>::view);
         }
         else if constexpr (static_histogram_specialization<MetricType>)
         {
             constexpr std::size_t bucket_count = MetricType::buckets_type::values.size() + 1;
-            index = MetricType::impl_.add_entry(bucket_count);
+            // Buckets are passed as an NTTP: buckets_type is private in the metric,
+            // the registrator already has access to it.
+            index = MetricType::impl_.add_entry(
+                bucket_count,
+                static_serialize_proto_histogram_name<
+                    MetricType, MetricType::buckets_type::values, LabelValues...>::view);
             auto& value_ref = MetricType::impl_.value_ref(index);
 
             [&]<std::size_t... Is>(std::index_sequence<Is...>) {
@@ -87,7 +95,9 @@ struct static_labels_registrator
         {
             static constexpr string_buffer formatted_name =
                 static_serialize_name<MetricType, LabelValues...>::value + string_buffer("1\n");
-            index = MetricType::impl_.add_entry(formatted_name);
+            index = MetricType::impl_.add_entry(
+                formatted_name,
+                static_serialize_proto_name<MetricType, LabelValues...>::value);
         }
         else
         {

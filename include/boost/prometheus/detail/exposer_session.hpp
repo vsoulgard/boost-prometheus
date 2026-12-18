@@ -313,8 +313,10 @@ class exposer_session
             if constexpr (supported_formats::prometheus_proto)
             {
                 response_.set(http::field::content_type, format::prometheus_proto::content_type);
-                // Static registry is not supported by the proto encoder yet — skipped.
-                // Binary payload: vector_body handles NUL bytes, no "# EOF", no charset.
+                if constexpr (has_static_registry)
+                {
+                    serialize<format::prometheus_proto, typename StaticRegistry::type>(response_.body());
+                }
                 if (registry_ptr)
                 {
                     serialize<format::prometheus_proto>(*registry_ptr, response_.body());

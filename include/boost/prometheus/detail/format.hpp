@@ -787,10 +787,77 @@ struct format
             end_family(out_buffer, base);
         }
 
+        template <typename StaticMetricType, typename BufferType> requires (
+            prometheus::detail::static_double_gauge_internal_specialization<StaticMetricType> ||
+            prometheus::detail::static_int_gauge_internal_specialization<StaticMetricType> ||
+            prometheus::detail::static_uint_gauge_internal_specialization<StaticMetricType>)
+        static void serialize(StaticMetricType& metric, BufferType& out)
+        {
+            if (metric.size() == 0) return;
+            const std::size_t base = begin_family(out);
+            append(metric.proto_header_, out);
+            for (const auto& el : metric.entries_)
+            {
+                const std::size_t off = out.size();
+                append(el.proto_.base_string, out);
+                detail::proto::patch_double(
+                    out.data() + off + el.proto_.value_offset,
+                    static_cast<double>(el.get_value()));
+            }
+            end_family(out, base);
+        }
+
+        template <typename StaticMetricType, typename BufferType> requires (
+            prometheus::detail::static_histogram_internal_specialization<StaticMetricType>)
+        static void serialize(StaticMetricType& metric, BufferType& out)
+        {
+            if (metric.size() == 0) return;
+            const std::size_t base = begin_family(out);
+            append(metric.proto_header_, out);
+            for (auto& el : metric.entries_)
+            {
+                const auto& c = el.proto_;
+                const std::size_t off = out.size();
+                append(c.base_string, out);
+                char* const dst = out.data() + off;
+                char* slot = dst + c.buckets_offset;
+                visit_histogram(el,
+                    [&](std::size_t i, std::uint64_t cum) {
+                        detail::proto::patch_count(slot + i * detail::proto::bucket_field_size, cum);
+                    },
+                    [&](double sum, std::uint64_t count) {
+                        detail::proto::patch_count(dst + c.count_offset, count);
+                        detail::proto::patch_double(dst + c.sum_offset, sum);
+                    });
+            }
+            end_family(out, base);
+        }
+
+        template <typename StaticMetricType, typename BufferType> requires (
+            prometheus::detail::static_info_internal_specialization<StaticMetricType>)
+        static void serialize(StaticMetricType& metric, BufferType& out)
+        {
+            if (metric.size() == 0) return;
+            const std::size_t base = begin_family(out);
+            append(metric.proto_header_, out);
+            for (const auto& el : metric.entries_)
+                append(el.proto_entry_, out);
+            end_family(out, base);
+        }
+
         template <typename RegistryType, typename BufferType, bool AppendEOF>
         static void serialize(RegistryType& registry, BufferType& out_buffer)
         {
             registry.for_each([&](auto& metric)
+            {
+                serialize(metric, out_buffer);
+            });
+        }
+
+        template <typename StaticRegistryType, typename BufferType, bool AppendEOF>
+        static void serialize(BufferType& out_buffer)
+        {
+            StaticRegistryType::for_each([&](auto& metric)
             {
                 serialize(metric, out_buffer);
             });

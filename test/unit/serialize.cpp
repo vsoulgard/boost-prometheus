@@ -7,13 +7,13 @@
 
 #include <boost/prometheus/registry.hpp>
 #include <boost/prometheus/serialize.hpp>
-#include <boost/prometheus/static_registry.hpp>
 #include <boost/prometheus/static_counter.hpp>
 #include <boost/prometheus/static_gauge.hpp>
 #include <boost/prometheus/static_histogram.hpp>
 #include <boost/prometheus/static_info.hpp>
 #include <boost/prometheus/static_int_counter.hpp>
 #include <boost/prometheus/static_int_gauge.hpp>
+#include <boost/prometheus/static_registry.hpp>
 
 #include <boost/test/unit_test.hpp>
 

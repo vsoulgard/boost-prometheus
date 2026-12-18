@@ -42,6 +42,23 @@ struct proto_family_cache
     std::size_t children_size = 0;
 };
 
+// Static metrics: the bytes live in compile-time constants, so the caches
+// are non-owning views. Same offsets semantics as the owning caches above.
+struct proto_value_view
+{
+    std::string_view base_string;
+    std::size_t value_offset = 0;
+};
+
+struct proto_histogram_view
+{
+    std::string_view base_string;
+    std::size_t buckets_offset = 0;
+    std::size_t buckets_count = 0;  // n + 1, "+Inf" last
+    std::size_t sum_offset = 0;
+    std::size_t count_offset = 0;
+};
+
 } // namespace boost::prometheus::detail
 
 #endif

@@ -17,6 +17,7 @@
 #include <limits>
 #include <span>
 #include <string_view>
+#include <type_traits>
 
 namespace boost::prometheus::detail::proto {
 
@@ -73,7 +74,7 @@ constexpr std::size_t varint_size(std::uint64_t v) noexcept
     return n;
 }
 
-inline char* write_varint(char* p, std::uint64_t v) noexcept
+constexpr char* write_varint(char* p, std::uint64_t v) noexcept
 {
     while (v >= 0x80)
     {
@@ -90,7 +91,7 @@ inline char* write_varint(char* p, std::uint64_t v) noexcept
 // (gogo/protobuf, protobuf-go, libprotobuf) for 64-bit fields.
 inline constexpr std::size_t padded_varint_size = 10;
 
-inline void write_padded_varint(char* p, std::uint64_t v) noexcept
+constexpr void write_padded_varint(char* p, std::uint64_t v) noexcept
 {
     for (std::size_t i = 0; i < padded_varint_size - 1; i++)
     {
@@ -100,14 +101,14 @@ inline void write_padded_varint(char* p, std::uint64_t v) noexcept
     p[padded_varint_size - 1] = static_cast<char>(v);  // 0 or 1
 }
 
-inline void write_fixed64(char* p, std::uint64_t u) noexcept
+constexpr void write_fixed64(char* p, std::uint64_t u) noexcept
 {
     // Little endian, byte by byte: portable, compiles to a single store on LE
     for (unsigned i = 0; i < 8; i++)
         p[i] = static_cast<char>((u >> (8 * i)) & 0xff);
 }
 
-inline void write_double(char* p, double v) noexcept
+constexpr void write_double(char* p, double v) noexcept
 {
     write_fixed64(p, std::bit_cast<std::uint64_t>(v));
 }
@@ -120,33 +121,33 @@ constexpr std::size_t bytes_field_size(std::size_t n) noexcept
     return 1 + varint_size(n) + n;
 }
 
-inline char* write_raw(char* p, std::string_view s) noexcept
+constexpr char* write_raw(char* p, std::string_view s) noexcept
 {
-    if (s.size()) std::memcpy(p, s.data(), s.size());
+    if (s.size()) std::copy_n(s.data(), s.size(), p);
     return p + s.size();
 }
 
-inline char* write_bytes_field(char* p, std::uint8_t tag, std::string_view s) noexcept
+constexpr char* write_bytes_field(char* p, std::uint8_t tag, std::string_view s) noexcept
 {
     *p++ = static_cast<char>(tag);
     p = write_varint(p, s.size());
     return write_raw(p, s);
 }
 
-inline char* write_message_header(char* p, std::uint8_t tag, std::size_t size) noexcept
+constexpr char* write_message_header(char* p, std::uint8_t tag, std::size_t size) noexcept
 {
     *p++ = static_cast<char>(tag);
     return write_varint(p, size);
 }
 
-inline char* write_double_field(char* p, std::uint8_t tag, double v) noexcept
+constexpr char* write_double_field(char* p, std::uint8_t tag, double v) noexcept
 {
     *p++ = static_cast<char>(tag);
     write_double(p, v);
     return p + 8;
 }
 
-inline char* write_padded_uint64_field(char* p, std::uint8_t tag, std::uint64_t v) noexcept
+constexpr char* write_padded_uint64_field(char* p, std::uint8_t tag, std::uint64_t v) noexcept
 {
     *p++ = static_cast<char>(tag);
     write_padded_varint(p, v);
@@ -154,8 +155,8 @@ inline char* write_padded_uint64_field(char* p, std::uint8_t tag, std::uint64_t 
 }
 
 // Scrape-time patching. Never changes the buffer size.
-inline void patch_double(char* p, double v) noexcept { write_double(p, v); }
-inline void patch_count(char* p, std::uint64_t v) noexcept { write_padded_varint(p, v); }
+constexpr void patch_double(char* p, double v) noexcept { write_double(p, v); }
+constexpr void patch_count(char* p, std::uint64_t v) noexcept { write_padded_varint(p, v); }
 
 // ---------------- MetricFamily metadata ----------------
 
@@ -184,7 +185,7 @@ constexpr std::size_t header_size(const family_meta& m) noexcept
         + (m.unit.empty() ? 0 : bytes_field_size(m.unit.size()));
 }
 
-inline char* write_header(char* p, const family_meta& m) noexcept
+constexpr char* write_header(char* p, const family_meta& m) noexcept
 {
     *p++ = static_cast<char>(tag_family_name);
     p = write_varint(p, m.name_size());
@@ -230,7 +231,7 @@ constexpr std::size_t labelpair_size(std::size_t name_size, std::size_t value_si
 }
 
 template <typename LabelsWithIndexType, typename LabelValuesType>
-std::size_t labels_size(const LabelsWithIndexType& labels, const LabelValuesType& labelvalues) noexcept
+constexpr std::size_t labels_size(const LabelsWithIndexType& labels, const LabelValuesType& labelvalues) noexcept
 {
     std::size_t size = 0;
     for (std::size_t i = 0; i < labels.size(); i++)
@@ -239,17 +240,19 @@ std::size_t labels_size(const LabelsWithIndexType& labels, const LabelValuesType
     return size;
 }
 
-template <typename LabelsWithIndexType, typename LabelValuesType>
-char* write_labels(char* p, const LabelsWithIndexType& labels, const LabelValuesType& labelvalues) noexcept
+constexpr char* write_label_pair(char* p, std::string_view name, std::string_view value) noexcept
 {
-    for (std::size_t i = 0; i < labels.size(); i++)
-    {
-        const std::string_view name = labels[i].first;
-        const std::string_view value = labelvalues[labels[i].second];
-        p = write_message_header(p, tag_metric_label, labelpair_size(name.size(), value.size()));
-        p = write_bytes_field(p, tag_label_name, name);
-        p = write_bytes_field(p, tag_label_value, value);
-    }
+    p = write_message_header(p, tag_metric_label, labelpair_size(name.size(), value.size()));
+    p = write_bytes_field(p, tag_label_name, name);
+    p = write_bytes_field(p, tag_label_value, value);
+    return p;
+}
+
+template <typename LabelsWithIndexType, typename LabelValuesType>
+constexpr char* write_labels(char* p, const LabelsWithIndexType& labels, const LabelValuesType& labelvalues) noexcept
+{
+    for (std::size_t i = 0; i < labels.size(); ++i)
+        p = write_label_pair(p, labels[i].first, labelvalues[labels[i].second]);
     return p;
 }
 
@@ -270,7 +273,7 @@ constexpr std::size_t histogram_payload_size(std::size_t bucket_count) noexcept
 inline constexpr std::size_t bucket_header_size = bucket_field_size - bucket_body_size; // 2
 
 template <typename ResultType>
-char* write_histogram_payload(
+constexpr char* write_histogram_payload(
     char* p, char* base, std::span<const double> buckets, ResultType& result)
 {
     BOOST_ASSERT_MSG(
@@ -310,7 +313,7 @@ char* write_histogram_payload(
 
 inline constexpr std::size_t padded_delimiter_size = 5;  // <= binary.MaxVarintLen32
 
-inline void write_padded_delimiter(char* p, std::uint32_t size) noexcept
+constexpr void write_padded_delimiter(char* p, std::uint32_t size) noexcept
 {
     for (std::size_t i = 0; i < padded_delimiter_size - 1; i++)
     {
