@@ -167,6 +167,13 @@ constexpr bool read_uvarint(
     }
 }
 
+// Static families always use a 5-byte padded delimiter (like vec families):
+// the number of entries is only known after static initialization, so the
+// record length cannot be baked into a compile-time constant. Single dynamic
+// metrics cache a minimal varint delimiter instead, because they always have
+// exactly one child. Both forms are wire-legal — Prometheus only rejects
+// varints longer than binary.MaxVarintLen32 — so we normalize delimiters on
+// both sides and reuse the same golden bytes for static and dynamic metrics.
 inline std::string minimal_delimiters(std::string_view data)
 {
     std::string out;
@@ -210,7 +217,7 @@ inline void expect_canon(std::string_view actual, std::string_view expected_hex)
 // Vec families use a fixed-width 5-byte padded delimiter, back-patched after the children.
 inline void check_vec_delimiter(std::string_view s)
 {
-    BOOST_TEST_REQUIRE(s.size() >= 5);
+    BOOST_TEST_REQUIRE(s.size() >= 5u);
     for (std::size_t i = 0; i < 4; i++)
         BOOST_TEST((static_cast<unsigned char>(s[i]) & 0x80u) != 0u);
     BOOST_TEST((static_cast<unsigned char>(s[4]) & 0x80u) == 0u);

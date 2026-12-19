@@ -56,7 +56,6 @@ struct sorted_labels
 {
     static constexpr std::size_t size = sizeof...(LabelValues);
 
-    // Hoisted out of the expansion, exactly like static_serialize_name_impl does.
     static constexpr auto labels_tuple = LabelsType::values;
     static constexpr auto values_tuple = std::make_tuple(LabelValues...);
 
@@ -73,7 +72,7 @@ struct sorted_labels
     static constexpr auto value = to_std_tuple<sorted_vt>::make();
 
     template <std::size_t... Is>
-    static constexpr char* write_impl(char* p, std::index_sequence<Is...>) noexcept
+    static consteval char* write_impl(char* p, std::index_sequence<Is...>) noexcept
     {
         ((p = proto::write_label_pair(p,
             std::string_view(std::get<Is>(value).first),
@@ -81,7 +80,7 @@ struct sorted_labels
         return p;
     }
 
-    static constexpr char* write(char* p) noexcept
+    static consteval char* write(char* p) noexcept
     {
         return write_impl(p, std::make_index_sequence<size>{});
     }
@@ -100,7 +99,7 @@ struct sorted_labels<void>
 {
     static constexpr std::size_t size = 0;
     static constexpr std::size_t bytes_size = 0;
-    static constexpr char* write(char* p) noexcept { return p; }
+    static consteval char* write(char* p) noexcept { return p; }
 };
 
 } // namespace boost::prometheus::detail::static_proto
