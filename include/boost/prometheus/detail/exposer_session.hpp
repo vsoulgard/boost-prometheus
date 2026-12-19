@@ -227,7 +227,7 @@ class exposer_session
         response_.body().reserve(4096);
     }
 
-    constexpr bool authorize(const auto& request) const
+    constexpr bool authorize([[maybe_unused]] const auto& request) const
     {
         if constexpr (has_auth == false)
         {

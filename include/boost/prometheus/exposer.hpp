@@ -189,7 +189,7 @@ private:
                 co_await session.run();
             }
         }
-        catch (const std::exception& e)
+        catch ([[maybe_unused]] const std::exception& e)
         {
             BOOST_ASSERT_MSG(false, e.what());
         }

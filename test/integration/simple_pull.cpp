@@ -25,7 +25,6 @@
 #include <thread>
 
 using namespace boost;
-using namespace beast;
 using namespace boost::asio;
 using namespace boost::prometheus;
 using namespace boost::prometheus::test;
