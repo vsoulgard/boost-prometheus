@@ -11,6 +11,7 @@
 #include <boost/prometheus/detail/basic_metric_internal.hpp>
 #include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/metric_item_params.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 namespace boost::prometheus {
@@ -74,7 +75,7 @@ class info_item
     internal_type internal_;
 
     static constexpr bool has_proto = detail::supported_formats::prometheus_proto;
-    using proto_cache_type = std::conditional_t<has_proto, detail::proto_value_cache, std::tuple<>>;
+    using proto_cache_type = std::conditional_t<has_proto, detail::proto_value_cache, detail::proto_disabled_cache>;
 
     [[no_unique_address]]
     const proto_cache_type proto_;
