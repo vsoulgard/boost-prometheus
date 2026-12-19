@@ -9,6 +9,7 @@
 #define BOOST_PROMETHEUS_DETAIL_BASIC_METRIC_VEC_HPP
 
 #include <boost/prometheus/detail/config.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 
 #include <boost/prometheus/detail/export/metric_type_string.hpp>
 #include <boost/prometheus/detail/export/serialize_prefix.hpp>
