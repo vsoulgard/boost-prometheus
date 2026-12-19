@@ -36,7 +36,7 @@ inline constexpr std::uint8_t wire_varint  = 0;
 inline constexpr std::uint8_t wire_fixed64 = 1;
 inline constexpr std::uint8_t wire_bytes   = 2;
 
-constexpr std::uint8_t make_tag(unsigned field_number, std::uint8_t wire_type) noexcept
+consteval std::uint8_t make_tag(unsigned field_number, std::uint8_t wire_type) noexcept
 {
     BOOST_ASSERT_MSG(field_number >= 1 && field_number <= 15, "Tag must fit into a single byte");
     return static_cast<std::uint8_t>((field_number << 3) | wire_type);

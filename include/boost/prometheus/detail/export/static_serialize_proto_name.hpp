@@ -63,10 +63,9 @@ struct static_serialize_proto_histogram_name
         static_proto::sorted_labels<labels_type, LabelValues...>>;
 
     static constexpr auto built = []() consteval {
-        constexpr std::string_view om_type =
-            metric_type_string<HistogramType>::openmetrics_type;
+        constexpr auto buckets = Buckets;
         constexpr std::size_t metric_size = labels::bytes_size +
-            proto::bytes_field_size(proto::histogram_payload_size(Buckets.size()));
+            proto::bytes_field_size(proto::histogram_payload_size(buckets.size()));
         constexpr std::size_t cap = proto::bytes_field_size(metric_size);
 
         static_proto::build_result<cap> r{};
@@ -74,7 +73,7 @@ struct static_serialize_proto_histogram_name
         char* p = base;
         p = proto::write_message_header(p, proto::tag_family_metric, metric_size);
         p = labels::write(p);
-        p = proto::write_histogram_payload(p, base, std::span<const double>(Buckets), r);
+        p = proto::write_histogram_payload(p, base, std::span<const double>(buckets), r);
         r.size = static_cast<std::size_t>(p - base);
         return r;
     }();

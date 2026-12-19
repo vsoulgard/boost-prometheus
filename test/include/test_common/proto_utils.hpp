@@ -150,9 +150,8 @@ inline std::string canonicalize(std::string_view data)
     return result;
 }
 
-// Raw varint reader: no assertions, no allocations. Safe in hot loops.
 constexpr bool read_uvarint(
-    std::string_view s, std::size_t& pos, std::uint64_t& v, unsigned max_bytes = 10) noexcept
+    std::string_view s, std::size_t& pos, std::uint64_t& v, unsigned max_bytes = 10)
 {
     v = 0;
     unsigned shift = 0, bytes = 0;
@@ -176,7 +175,6 @@ inline std::string minimal_delimiters(std::string_view data)
     while (pos < data.size())
     {
         std::uint64_t len = 0;
-        const std::size_t start = pos;
         BOOST_TEST_REQUIRE(read_uvarint(data, pos, len, 5));
         BOOST_TEST_REQUIRE(len <= data.size() - pos);
         char buf[10];
@@ -187,7 +185,6 @@ inline std::string minimal_delimiters(std::string_view data)
         out.append(buf, n);
         out.append(data.substr(pos, static_cast<std::size_t>(len)));
         pos += static_cast<std::size_t>(len);
-        (void)start;
     }
     return out;
 }

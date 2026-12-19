@@ -56,35 +56,42 @@ struct sorted_labels
 {
     static constexpr std::size_t size = sizeof...(LabelValues);
 
+    // Hoisted out of the expansion, exactly like static_serialize_name_impl does.
+    static constexpr auto labels_tuple = LabelsType::values;
+    static constexpr auto values_tuple = std::make_tuple(LabelValues...);
+
+    // Capture-less: references only static constexpr members and template
+    // parameters, and returns a type instead of mutating anything.
     using pairs_vt = decltype([]<std::size_t... Is>(std::index_sequence<Is...>) consteval {
         return value_tuple<static_labelpair(
-            std::get<Is>(LabelsType::values),
-            std::get<Is>(std::make_tuple(LabelValues...))
+            std::get<Is>(labels_tuple),
+            std::get<Is>(values_tuple)
         )...>{};
     }(std::make_index_sequence<size>{}));
 
     using sorted_vt = typename sort_values_impl<pairs_vt>::type;
     static constexpr auto value = to_std_tuple<sorted_vt>::make();
 
-    static constexpr std::size_t bytes_size = []() consteval {
-        std::size_t s = 0;
-        [&]<std::size_t... Is>(std::index_sequence<Is...>) consteval {
-            ((s += proto::bytes_field_size(proto::labelpair_size(
-                std::string_view(std::get<Is>(value).first).size(),
-                std::string_view(std::get<Is>(value).second).size()))), ...);
-        }(std::make_index_sequence<size>{});
-        return s;
-    }();
+    template <std::size_t... Is>
+    static constexpr char* write_impl(char* p, std::index_sequence<Is...>) noexcept
+    {
+        ((p = proto::write_label_pair(p,
+            std::string_view(std::get<Is>(value).first),
+            std::string_view(std::get<Is>(value).second))), ...);
+        return p;
+    }
 
     static constexpr char* write(char* p) noexcept
     {
-        [&]<std::size_t... Is>(std::index_sequence<Is...>) consteval {
-            ((p = proto::write_label_pair(p,
-                std::string_view(std::get<Is>(value).first),
-                std::string_view(std::get<Is>(value).second))), ...);
-        }(std::make_index_sequence<size>{});
-        return p;
+        return write_impl(p, std::make_index_sequence<size>{});
     }
+
+    static constexpr std::size_t bytes_size =
+        []<std::size_t... Is>(std::index_sequence<Is...>) consteval {
+            return (std::size_t{0} + ... + proto::bytes_field_size(proto::labelpair_size(
+                std::string_view(std::get<Is>(value).first).size(),
+                std::string_view(std::get<Is>(value).second).size())));
+        }(std::make_index_sequence<size>{});
 };
 
 // No labels at all.

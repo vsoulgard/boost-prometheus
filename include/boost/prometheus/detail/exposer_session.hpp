@@ -50,9 +50,9 @@ constexpr int format_priority(exposition_format f) noexcept
     {
     case exposition_format::openmetrics_1_0:  return 2;
     case exposition_format::prometheus_proto: return 1;
-    case exposition_format::prometheus_0_0_4: return 0;
+    case exposition_format::prometheus_0_0_4:
+    default: return 0;
     }
-    return 0;
 }
 
 constexpr std::string_view trim_ows(std::string_view s) noexcept
