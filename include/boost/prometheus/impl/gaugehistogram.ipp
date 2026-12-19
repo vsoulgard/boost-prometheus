@@ -76,7 +76,8 @@ gaugehistogram<AtomicPolicy>::init_internal(std::string_view name, const histogr
             histogram_names.sum_offset,
             histogram_names.count_offset,
             std::move(sum_header.base_string),
-            std::move(count_header.base_string)
+            std::move(count_header.base_string),
+            {}
         );
 }
 

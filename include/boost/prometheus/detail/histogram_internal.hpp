@@ -33,7 +33,7 @@ struct histogram_internal : public basic_metric_internal<AtomicPolicyType, HasBa
     using base_type = basic_metric_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>;
 
     static constexpr bool has_proto = supported_formats::prometheus_proto;
-    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_cache, std::tuple<>>;
+    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_cache, proto_disabled_cache>;
 
     using sum_type = std::conditional_t<
         AtomicPolicyType::enabled,

@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include <type_traits>
 
 namespace boost::prometheus::detail {
 
@@ -40,6 +41,16 @@ struct proto_family_cache
     std::string base_string;
     // Sum of the cached Metric entry sizes, maintained on insert/erase
     std::size_t children_size = 0;
+};
+
+// Stand-in for a compiled-out proto cache.
+struct proto_disabled_cache
+{
+    proto_disabled_cache() = default;
+
+    template <typename T>
+    requires (!std::same_as<std::remove_cvref_t<T>, proto_disabled_cache>)
+    explicit proto_disabled_cache(T&&) noexcept {}
 };
 
 // Static metrics: the bytes live in compile-time constants, so the caches

@@ -29,7 +29,7 @@ struct gaugehistogram_internal : public histogram_internal<AtomicPolicy, HasBase
     using base_type = histogram_internal<AtomicPolicy, HasBaseString, HasPrefixSVs>;
 
     static constexpr bool has_proto = supported_formats::prometheus_proto;
-    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_cache, std::tuple<>>;
+    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_cache, proto_disabled_cache>;
 
     // Falback 0.0.4 headers
     const std::string sum_header;

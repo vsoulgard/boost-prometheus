@@ -63,7 +63,8 @@ histogram<AtomicPolicy>::init_internal(std::string_view name, const histogram_op
             std::move(histogram_names.base_string),
             histogram_names.buckets_offsets,
             histogram_names.sum_offset,
-            histogram_names.count_offset
+            histogram_names.count_offset,
+            {}
         );
 }
 

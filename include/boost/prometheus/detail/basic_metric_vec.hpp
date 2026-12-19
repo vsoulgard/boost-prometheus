@@ -146,7 +146,7 @@ protected:
         std::unordered_map<key_type, item_type, hasher, equal>>;
 
     static constexpr bool has_proto = supported_formats::prometheus_proto;
-    using proto_prefix_type = std::conditional_t<has_proto, std::string, std::tuple<>>;
+    using proto_prefix_type = std::conditional_t<has_proto, std::string, proto_disabled_cache>;
 
     map_type map_;
 

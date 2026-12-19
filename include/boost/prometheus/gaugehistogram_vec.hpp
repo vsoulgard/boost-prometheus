@@ -183,7 +183,8 @@ class gaugehistogram_vec : public detail::basic_metric_vec<
                 std::move(sum_offset),
                 std::move(count_offset),
                 std::move(sum_header.base_string),
-                std::move(count_header.base_string)
+                std::move(count_header.base_string),
+                {}
             };
     }
 

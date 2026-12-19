@@ -154,7 +154,8 @@ class histogram_vec : public detail::basic_metric_vec<
                 std::move(base_string),
                 std::move(buckets_offsets),
                 std::move(sum_offset),
-                std::move(count_offset)
+                std::move(count_offset),
+                {}
             };
     }
 

@@ -28,8 +28,8 @@ struct static_histogram_internal
     static constexpr std::size_t alignment = AtomicPolicyType::enabled ? cache_line_size : alignof(T);
 
     static constexpr bool has_proto = supported_formats::prometheus_proto;
-    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_view, std::tuple<>>;
-    using proto_header_type = std::conditional_t<has_proto, std::string_view, std::tuple<>>;
+    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_view, proto_disabled_cache>;
+    using proto_header_type = std::conditional_t<has_proto, std::string_view, proto_disabled_cache>;
 
     using mutex_ptr_type = std::conditional_t<AtomicPolicyType::enabled, std::unique_ptr<std::mutex>, std::tuple<>>;
 
