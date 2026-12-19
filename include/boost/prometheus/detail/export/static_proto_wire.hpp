@@ -72,7 +72,7 @@ struct sorted_labels
     static constexpr auto value = to_std_tuple<sorted_vt>::make();
 
     template <std::size_t... Is>
-    static consteval char* write_impl(char* p, std::index_sequence<Is...>) noexcept
+    static constexpr char* write_impl(char* p, std::index_sequence<Is...>) noexcept
     {
         ((p = proto::write_label_pair(p,
             std::string_view(std::get<Is>(value).first),
@@ -80,7 +80,7 @@ struct sorted_labels
         return p;
     }
 
-    static consteval char* write(char* p) noexcept
+    static constexpr char* write(char* p) noexcept
     {
         return write_impl(p, std::make_index_sequence<size>{});
     }
@@ -99,7 +99,7 @@ struct sorted_labels<void>
 {
     static constexpr std::size_t size = 0;
     static constexpr std::size_t bytes_size = 0;
-    static consteval char* write(char* p) noexcept { return p; }
+    static constexpr char* write(char* p) noexcept { return p; }
 };
 
 } // namespace boost::prometheus::detail::static_proto
