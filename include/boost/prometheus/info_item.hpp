@@ -9,6 +9,9 @@
 #define BOOST_PROMETHEUS_INFO_ITEM_HPP
 
 #include <boost/prometheus/detail/basic_metric_internal.hpp>
+#include <boost/prometheus/detail/config.hpp>
+#include <boost/prometheus/detail/metric_item_params.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 namespace boost::prometheus {
@@ -71,6 +74,12 @@ class info_item
 
     internal_type internal_;
 
+    static constexpr bool has_proto = detail::supported_formats::prometheus_proto;
+    using proto_cache_type = std::conditional_t<has_proto, detail::proto_value_cache, detail::proto_disabled_cache>;
+
+    [[no_unique_address]]
+    const proto_cache_type proto_;
+
     // Serialization
     friend struct boost::prometheus::format;
 
@@ -93,6 +102,22 @@ public:
      */
     info_item(std::string&& formatted_name)
     : internal_(std::move(formatted_name)) {}
+
+    /**
+     * \brief Constructs an item from a pre-serialized exposition name.
+     *
+     * \warning Do not call directly. This constructor is intended for
+     *          use by \ref info_vec via `with_labels()`.
+     *
+     * \param params Pre-serialized cache (text + proto) (e.g.
+     *        `build_info{build_type="Release",version="1.0"} `) and the
+     *        PrometheusProto Metric entry. Both moved into the item.
+     *        The proto entry is fully constant: LabelPairs plus
+     *        `Gauge{value: 1}`, so `proto.value_offset` is never used.
+     */
+    info_item(detail::metric_item_params&& params)
+    requires (has_proto)
+    : internal_(std::move(params.formatted_name)), proto_(std::move(params.proto)) {}
 
     /**
      * \brief Reports the parent vector's atomicity policy.

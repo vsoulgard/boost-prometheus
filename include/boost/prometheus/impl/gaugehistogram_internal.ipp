@@ -57,6 +57,52 @@ sum_header(std::move(sum_header)),
 count_header(std::move(count_header)) {}
 
 template <typename AtomicPolicy, bool HasBaseString, bool HasPrefixSVs>
+gaugehistogram_internal<AtomicPolicy, HasBaseString, HasPrefixSVs>::gaugehistogram_internal(
+    std::span<const double> bucket_boundaries,
+    std::string&& base_histogram_string,
+    const std::vector<std::size_t>& bucket_offsets,
+    std::size_t sum_offset,
+    std::size_t count_offset,
+    std::string&& sum_header,
+    std::string&& count_header,
+    proto_cache_type&& proto
+) requires (!(HasBaseString && HasPrefixSVs) && has_proto)
+: base_type(
+    bucket_boundaries,
+    std::move(base_histogram_string),
+    bucket_offsets,
+    sum_offset,
+    count_offset,
+    std::move(proto)),
+sum_header(std::move(sum_header)),
+count_header(std::move(count_header)) {}
+
+template <typename AtomicPolicy, bool HasBaseString, bool HasPrefixSVs>
+gaugehistogram_internal<AtomicPolicy, HasBaseString, HasPrefixSVs>::gaugehistogram_internal(
+    std::string&& base_string,
+    std::size_t openmetrics_prefix_offset,
+    std::span<const double> bucket_boundaries,
+    std::string&& base_histogram_string,
+    const std::vector<std::size_t>& bucket_offsets,
+    std::size_t sum_offset,
+    std::size_t count_offset,
+    std::string&& sum_header,
+    std::string&& count_header,
+    proto_cache_type&& proto
+) requires (HasBaseString && HasPrefixSVs && has_proto)
+: base_type(
+    std::move(base_string),
+    openmetrics_prefix_offset,
+    bucket_boundaries,
+    std::move(base_histogram_string),
+    bucket_offsets,
+    sum_offset,
+    count_offset,
+    std::move(proto)),
+sum_header(std::move(sum_header)),
+count_header(std::move(count_header)) {}
+
+template <typename AtomicPolicy, bool HasBaseString, bool HasPrefixSVs>
 void gaugehistogram_internal<AtomicPolicy, HasBaseString, HasPrefixSVs>::sub(double value, std::uint64_t count) noexcept
 {
     auto it = std::lower_bound(base_type::bucket_boundaries_.begin(), base_type::bucket_boundaries_.end(), value);

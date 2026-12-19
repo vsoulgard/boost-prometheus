@@ -51,6 +51,15 @@
 
 namespace boost::prometheus::detail {
 
+struct supported_formats
+{
+#if defined(BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO)
+    static constexpr bool prometheus_proto = false;
+#else
+    static constexpr bool prometheus_proto = true;
+#endif
+};
+
 constexpr std::size_t cache_line_size = BOOST_PROMETHEUS_CACHE_LINE_SIZE;
 
 } // namespace boost::prometheus::detail

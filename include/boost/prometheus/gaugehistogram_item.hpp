@@ -9,6 +9,7 @@
 #define BOOST_PROMETHEUS_GAUGEHISTOGRAM_ITEM_HPP
 
 #include <boost/prometheus/detail/gaugehistogram_internal.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 #include <vector>
@@ -49,6 +50,7 @@ struct gaugehistogram_item_params
     std::string sum_header;
     /// Pre-serialized `_gcount` header for Prometheus 0.0.4 fallback.
     std::string count_header;
+    proto_histogram_cache proto;
 };
 
 } // namespace detail
@@ -123,6 +125,8 @@ class gaugehistogram_item
 {
     using internal_type = detail::gaugehistogram_internal<AtomicPolicyType, false, false>;
 
+    static constexpr bool has_proto = internal_type::has_proto;
+
     internal_type internal_;
 
     // Serialization
@@ -155,6 +159,33 @@ public:
         params.count_offset,
         std::move(params.sum_header),
         std::move(params.count_header)
+    ) {}
+
+    /**
+     * \brief Constructs an item from pre-serialized parameters.
+     *
+     * \warning Do not call directly. This constructor is intended for
+     *          use by \ref gaugehistogram_vec via `with_labels()`. The
+     *          `bucket_boundaries` field of \p params is stored as a
+     *          non-owning span; the referenced storage must outlive the
+     *          item.
+     *
+     * \param params Pre-serialized cache (text + proto), bucket offsets, `_gsum`/`_gcount`
+     *        headers (for 0.0.4 fallback), and a span to bucket boundaries
+     *        owned by the parent vector. See
+     *        \ref gaugehistogram_item_params.
+     */
+    gaugehistogram_item(detail::gaugehistogram_item_params&& params)
+    requires (has_proto)
+    : internal_(
+        params.bucket_boundaries,
+        std::move(params.base_string),
+        params.buckets_offsets,
+        params.sum_offset,
+        params.count_offset,
+        std::move(params.sum_header),
+        std::move(params.count_header),
+        std::move(params.proto)
     ) {}
 
     /**

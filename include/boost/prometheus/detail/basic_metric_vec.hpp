@@ -8,6 +8,9 @@
 #ifndef BOOST_PROMETHEUS_DETAIL_BASIC_METRIC_VEC_HPP
 #define BOOST_PROMETHEUS_DETAIL_BASIC_METRIC_VEC_HPP
 
+#include <boost/prometheus/detail/config.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
+
 #include <boost/prometheus/detail/export/metric_type_string.hpp>
 #include <boost/prometheus/detail/export/serialize_prefix.hpp>
 
@@ -143,11 +146,14 @@ protected:
         boost::concurrent_node_map<key_type, item_type, hasher, equal>,
         std::unordered_map<key_type, item_type, hasher, equal>>;
 
+    static constexpr bool has_proto = supported_formats::prometheus_proto;
+    using proto_prefix_type = std::conditional_t<has_proto, std::string, proto_disabled_cache>;
+
     map_type map_;
 
     // Sorted labels and original index for serialization.
     boost::container::small_vector<std::pair<std::string, std::size_t>, metric_vec::key_static_size> labels_;
-    // Contains both format prefixes.
+    // Contains both text format prefixes: Prometheus 0.0.4, OpenMetrics 1.0
     std::string both_format_prefixes_;
     // Headers point to header part of prefix string.
     std::string_view prometheus_header_sv_;
@@ -155,6 +161,11 @@ protected:
     // Metric name points to name part of prefix string,
     // instead of creating another string for name.
     std::string_view metric_name_sv_;
+    // PrometheusProto MetricFamily metadata: no record delimiter and no Metric
+    // entries. The delimiter is written at scrape time (5-byte padded varint)
+    // because children may be inserted concurrently while we iterate.
+    [[no_unique_address]]
+    proto_prefix_type proto_prefix_;
 
     /**
      * \brief Initializes the vector: validates the name and labels,

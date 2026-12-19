@@ -12,9 +12,6 @@
 
 #include <boost/prometheus/detail/gauge_internal.hpp>
 
-#include <boost/prometheus/detail/export/metric_type_string.hpp>
-#include <boost/prometheus/detail/export/serialize_prefix.hpp>
-
 namespace boost::prometheus {
 
 /**

@@ -21,7 +21,7 @@
 namespace boost::prometheus::detail {
 
 // Compile-time header text format serialization for both OpenMetrics 1.0 and Prometheus 0.0.4
-template <typename MetricType, detail::string_buffer MetricName, typename... Options>
+template <typename MetricType, string_buffer MetricName, typename... Options>
 class static_serialize_header
 {
     using help_type = extract_option<help, Options...>::type;

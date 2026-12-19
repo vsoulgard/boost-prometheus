@@ -12,9 +12,11 @@
 
 #include <boost/prometheus/detail/basic_metric_internal.hpp>
 #include <boost/prometheus/detail/config.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 #include <atomic>
+#include <tuple>
 
 namespace boost::prometheus::detail {
 
@@ -24,10 +26,17 @@ struct gauge_internal : public basic_metric_internal<AtomicPolicyType, true, Has
 {
     using base_type = basic_metric_internal<AtomicPolicyType, true, HasPrefixSVs>;
 
+    static constexpr bool has_proto = supported_formats::prometheus_proto;
+    using proto_cache_type = std::conditional_t<has_proto, proto_value_cache, proto_disabled_cache>;
+
     using value_type = std::conditional_t<
         AtomicPolicyType::enabled,
         std::atomic<T>,
         T>;
+
+    // Cached PrometheusProto bytes (immutable, like base_string_)
+    [[no_unique_address]]
+    const proto_cache_type proto_;
 
     alignas(base_type::template alignment<value_type>)
     value_type value_;
@@ -37,6 +46,12 @@ struct gauge_internal : public basic_metric_internal<AtomicPolicyType, true, Has
 
     gauge_internal(std::string&& base_string, std::size_t openmetrics_prefix_offset)
     requires (HasPrefixSVs);
+
+    gauge_internal(std::string&& base_string, proto_cache_type&& proto_cache)
+    requires (!HasPrefixSVs && has_proto);
+
+    gauge_internal(std::string&& base_string, std::size_t openmetrics_prefix_offset, proto_cache_type&& proto_cache)
+    requires (HasPrefixSVs && has_proto);
 
     consteval static bool is_atomic() { return AtomicPolicyType::enabled; }
 

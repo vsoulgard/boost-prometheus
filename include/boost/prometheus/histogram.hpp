@@ -12,10 +12,6 @@
 
 #include <boost/prometheus/detail/histogram_internal.hpp>
 
-#include <boost/prometheus/detail/export/metric_type_string.hpp>
-#include <boost/prometheus/detail/export/serialize_header.hpp>
-#include <boost/prometheus/detail/export/serialize_histogram_names.hpp>
-
 namespace boost::prometheus {
 
 /**
@@ -66,7 +62,7 @@ namespace boost::prometheus {
 template <typename AtomicPolicy = default_atomic_policy>
 class histogram
 {
-    using internal_type = detail::histogram_internal<AtomicPolicy>;
+    using internal_type = detail::histogram_internal<AtomicPolicy, true, true>;
 
     internal_type internal_;
 

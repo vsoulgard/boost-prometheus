@@ -12,10 +12,12 @@
 #include <boost/prometheus/metric_options.hpp>
 
 #include <boost/prometheus/detail/basic_metric_vec.hpp>
+#include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 #include <boost/prometheus/detail/export/serialize_header.hpp>
 #include <boost/prometheus/detail/export/serialize_histogram_names_with_labels.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_histogram_names_with_labels.hpp>
 
 namespace boost::prometheus {
 
@@ -155,15 +157,35 @@ class gaugehistogram_vec : public detail::basic_metric_vec<
             "gauge",
             "_gcount"
         >(metric_name, histogram_opts{});
-        return {
-            bucket_boundaries,
-            std::move(base_string),
-            std::move(buckets_offsets),
-            std::move(sum_offset),
-            std::move(count_offset),
-            std::move(sum_header.base_string),
-            std::move(count_header.base_string)
-        };
+        if constexpr (detail::supported_formats::prometheus_proto)
+        {
+            // Proto needs neither _gsum nor _gcount headers: GAUGE_HISTOGRAM with the
+            // bare family name, the consumer derives _count/_sum/_bucket itself.
+            auto proto = detail::serialize_proto_histogram_names_with_labels<
+                detail::metric_type_string<item_type>::openmetrics_type
+            >(bucket_boundaries, labels, labelvalues);
+            return {
+                bucket_boundaries,
+                std::move(base_string),
+                std::move(buckets_offsets),
+                std::move(sum_offset),
+                std::move(count_offset),
+                std::move(sum_header.base_string),
+                std::move(count_header.base_string),
+                std::move(proto)
+            };
+        }
+        else
+            return {
+                bucket_boundaries,
+                std::move(base_string),
+                std::move(buckets_offsets),
+                std::move(sum_offset),
+                std::move(count_offset),
+                std::move(sum_header.base_string),
+                std::move(count_header.base_string),
+                {}
+            };
     }
 
 public:
