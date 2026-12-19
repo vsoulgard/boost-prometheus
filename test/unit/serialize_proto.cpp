@@ -539,7 +539,8 @@ BOOST_AUTO_TEST_CASE(concurrent_counter_vec_prometheus_proto)
         threads.emplace_back([&, i]{
             ready_count.fetch_add(1u, std::memory_order_release);
             while (!start_flag.load(std::memory_order_acquire)) std::this_thread::yield();
-            const std::string first = "t" + std::to_string(i);
+            std::string first = "t";
+            first += std::to_string(i);
             for (std::size_t j = 0u; j < children_per_thread; j++)
                 cv.with_labels({first, std::to_string(j)}).inc();
             done_count.fetch_add(1u, std::memory_order_release);
