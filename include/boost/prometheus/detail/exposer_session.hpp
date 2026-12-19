@@ -111,7 +111,7 @@ constexpr exposition_format negotiate_format(
     if (trim_ows(accept).empty()) return {};
 
     int best_q = -1;
-    exposition_format result = exposition_format::prometheus_0_0_4;;
+    exposition_format result = exposition_format::prometheus_0_0_4;
     while (!accept.empty())
     {
         const auto comma = accept.find(',');

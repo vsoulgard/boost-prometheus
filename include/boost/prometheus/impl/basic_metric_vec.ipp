@@ -42,11 +42,14 @@ init(std::string_view name, OptionsType&& options, SpanType&& labels)
     constexpr auto om_type   = detail::metric_type_string<item_type>::openmetrics_type;
 
     auto prefixes = serialize_prefix<prom_type, om_type, true, false, true>(name, options);
-    // PrometheusProto family metadata. The OpenMetrics type string is the single
-    // source of truth: counter -> COUNTER + "_total", info -> GAUGE + "_info",
-    // gaugehistogram -> GAUGE_HISTOGRAM with the bare name.
-    auto proto_header = serialize_proto_header<om_type>(name, options);
-    proto_prefix_ = std::move(proto_header.base_string);
+    if constexpr (detail::supported_formats::prometheus_proto)
+    {
+        // PrometheusProto family metadata. The OpenMetrics type string is the single
+        // source of truth: counter -> COUNTER + "_total", info -> GAUGE + "_info",
+        // gaugehistogram -> GAUGE_HISTOGRAM with the bare name.
+        auto proto_header = serialize_proto_header<om_type>(name, options);
+        proto_prefix_ = std::move(proto_header.base_string);
+    }
 
     const std::size_t text_size = prefixes.base_string.size();
     both_format_prefixes_ = std::move(prefixes.base_string);

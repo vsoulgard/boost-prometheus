@@ -65,11 +65,19 @@ public:
     using serialized_header = static_serialize_header<derived_type, MetricName, Options...>;
     using serialized_proto_header = static_serialize_proto_header<derived_type, MetricName, Options...>;
 
-    inline static impl_type impl_ = impl_type(
-        serialized_header::prometheus_format,
-        serialized_header::openmetrics_format,
-        serialized_proto_header::value
-    );
+    inline static impl_type impl_ = []() -> impl_type {
+        if constexpr (detail::supported_formats::prometheus_proto)
+            return {
+                serialized_header::prometheus_format,
+                serialized_header::openmetrics_format,
+                serialized_proto_header::value
+            };
+        else
+            return {
+                serialized_header::prometheus_format,
+                serialized_header::openmetrics_format
+            };
+    }();
 
     // Returns reference to the static internal object
     template <string_buffer... LabelValues>

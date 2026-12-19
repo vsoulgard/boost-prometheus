@@ -101,14 +101,14 @@ class info
     static internal_type init_internal(std::string_view name, const info_opts& options);
 
     template <typename LabelsType, typename LabelValuesType>
-    static proto_cache_type init_proto_string(
+    static auto init_proto_string(
         std::string_view name,
         const info_opts& options,
         const LabelsType& labels,
         const LabelValuesType& labelvalues)
     {
         if constexpr (!has_proto)
-            return {};
+            return proto_cache_type{};
         else
         {
             BOOST_ASSERT_MSG(labels.size() == labelvalues.size(), "Incorrect label values count");

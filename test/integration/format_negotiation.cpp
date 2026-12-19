@@ -123,7 +123,7 @@ BOOST_AUTO_TEST_CASE(accept_selection)
         proto + ";q=0.7," + text + ";q=0.3,*/*;q=0.2",
         // case-insensitivity and quoted parameter values
         "APPLICATION/VND.GOOGLE.PROTOBUF;PROTO=\"io.prometheus.client.MetricFamily\";Encoding=Delimited;Q=0.9",
-        // nothing acceptable -> lenient fallback to the text format
+        // nothing acceptable -> lenient fallback to Prometheus 0.0.4
         "application/json",
     };
     const std::string_view expected[] = {
@@ -142,7 +142,7 @@ BOOST_AUTO_TEST_CASE(accept_selection)
     };
     static_assert(std::size(cases_storage) == std::size(expected));
 
-    for (std::size_t i = 0; i < std::size(cases_storage); ++i)
+    for (std::size_t i = 0; i < std::size(cases_storage); i++)
     {
         BOOST_TEST_INFO("Accept: " << cases_storage[i]);
         auto res = scrape_response(stream, host, route, cases_storage[i]);

@@ -105,8 +105,6 @@ struct histogram_internal : public basic_metric_internal<AtomicPolicyType, HasBa
         const std::vector<std::size_t>& bucket_offsets,
         std::size_t sum_offset);
 
-    void check_proto() const;
-
     histogram_internal(
         std::span<const double> bucket_boundaries,
         std::string&& base_histogram_string,

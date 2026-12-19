@@ -34,6 +34,16 @@ local integration-requirements =
     [ ac.check-library /openssl//ssl : <library>/openssl//crypto : <build>no ]
     ;
 
+# Same exposer with PrometheusProto compiled out. No OpenSSL required.
+run
+    src/entry_point.cpp
+    src/src.cpp
+    [ glob integration/disabled_prometheus_proto/*.cpp ]
+: requirements $(requirements)
+    <define>BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO
+: target-name boost_prometheus_integrationtests_disabled_proto
+;
+
 run
     src/entry_point.cpp
     src/src.cpp

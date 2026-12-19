@@ -114,7 +114,8 @@ class int_gauge_vec : public detail::basic_metric_vec<
                 detail::serialize_proto_name_with_labels<om_type>(labels, labelvalues)
             };
         }
-        else detail::serialize_name_with_labels(metric_name, labels, labelvalues);
+        else
+            return detail::serialize_name_with_labels(metric_name, labels, labelvalues);
     }
 
 public:

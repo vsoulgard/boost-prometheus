@@ -10,6 +10,8 @@
 
 #include <boost/prometheus/int_gauge.hpp>
 
+#include <boost/prometheus/detail/config.hpp>
+
 #include <boost/prometheus/detail/export/metric_type_string.hpp>
 #include <boost/prometheus/detail/export/serialize_prefix.hpp>
 #include <boost/prometheus/detail/export/serialize_proto_prefix.hpp>
@@ -25,8 +27,13 @@ int_gauge<AtomicPolicy>::init_internal(std::string_view name, const metric_opts&
         detail::metric_type_string<int_gauge>::prometheus_type,
         om_type
     >(name, options);
-    auto proto = detail::serialize_proto_prefix<om_type>(name, options);
-    return internal_type(std::move(prefixes.base_string), prefixes.openmetrics_prefix_offset, std::move(proto));
+    if constexpr (detail::supported_formats::prometheus_proto)
+    {
+        auto proto = detail::serialize_proto_prefix<om_type>(name, options);
+        return internal_type(std::move(prefixes.base_string), prefixes.openmetrics_prefix_offset, std::move(proto));
+    }
+    else
+        return internal_type(std::move(prefixes.base_string), prefixes.openmetrics_prefix_offset);
 }
 
 #ifdef BOOST_PROMETHEUS_SEPARATE_COMPILATION

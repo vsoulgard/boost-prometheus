@@ -109,17 +109,22 @@ class info_vec : public detail::basic_metric_vec<
 
     // Called in base_type::with_labels_impl
     template <typename LabelsType, typename LabelValuesType>
-    detail::metric_item_params init_params(
+    auto init_params(
         std::string_view metric_name,
         const LabelsType& labels,
         const LabelValuesType& labelvalues)
     {
-        // "info" -> GAUGE family named "<name>_info", value 1 baked into the cache.
-        constexpr auto om_type = detail::metric_type_string<item_type>::openmetrics_type;
-        return {
-            detail::serialize_name_with_labels<"_info">(metric_name, labels, labelvalues),
-            detail::serialize_proto_name_with_labels<om_type>(labels, labelvalues)
-        };
+        if constexpr (detail::supported_formats::prometheus_proto)
+        {
+            // "info" -> GAUGE family named "<name>_info", value 1 baked into the cache.
+            constexpr auto om_type = detail::metric_type_string<item_type>::openmetrics_type;
+            return detail::metric_item_params{
+                detail::serialize_name_with_labels<"_info">(metric_name, labels, labelvalues),
+                detail::serialize_proto_name_with_labels<om_type>(labels, labelvalues)
+            };
+        }
+        else
+            return detail::serialize_name_with_labels<"_info">(metric_name, labels, labelvalues);
     }
 
 public:

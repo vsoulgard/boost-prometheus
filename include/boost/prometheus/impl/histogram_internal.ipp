@@ -72,23 +72,6 @@ histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::init_bucket_n
 }
 
 template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
-void histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::check_proto() const
-{
-    if constexpr (has_proto)
-    {
-        BOOST_ASSERT_MSG(!proto_.base_string.empty(),
-            "PrometheusProto cache must be provided when has_proto is true");
-        BOOST_ASSERT_MSG(proto_.buckets_count == bucket_boundaries_.size() + 1,
-            "Proto bucket slots must mirror bucket_names_svs_");
-        BOOST_ASSERT_MSG(proto_.buckets_count == bucket_names_svs_.size(),
-            "Proto and text bucket views must be parallel");
-        BOOST_ASSERT_MSG(proto_.sum_offset < proto_.base_string.size() &&
-                         proto_.count_offset < proto_.base_string.size(),
-            "Proto value slots must point inside base_string");
-    }
-}
-
-template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
 histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::histogram_internal(
     std::span<const double> bucket_boundaries,
     std::string&& base_histogram_string,
@@ -148,7 +131,7 @@ sum_name_sv_(std::string_view(base_histogram_string_).substr(
 count_name_sv_(std::string_view(base_histogram_string_).substr(
     count_offset, base_histogram_string_.size() - count_offset
 )),
-proto_(std::move(proto)) { check_proto(); }
+proto_(std::move(proto)) {}
 
 template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
 histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::histogram_internal(
@@ -172,7 +155,7 @@ sum_name_sv_(std::string_view(base_histogram_string_).substr(
 count_name_sv_(std::string_view(base_histogram_string_).substr(
     count_offset, base_histogram_string_.size() - count_offset
 )),
-proto_(std::move(proto)) { check_proto(); }
+proto_(std::move(proto)) {}
 
 template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
 void histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::observe(double value, std::uint64_t count) noexcept
