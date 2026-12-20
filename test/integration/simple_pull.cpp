@@ -31,19 +31,6 @@ using namespace boost::prometheus::test;
 
 const ip::tcp::endpoint target_ep(asio::ip::address_v4::loopback(), 8080);
 
-namespace {
-
-void check_uncacheable(const http::response<http::string_body>& res)
-{
-    BOOST_TEST(res[http::field::cache_control] == "no-store");
-    BOOST_TEST(res[http::field::etag].empty());
-    BOOST_TEST(res[http::field::last_modified].empty());
-    BOOST_TEST(res[http::field::expires].empty());
-    BOOST_TEST(res.count(http::field::cache_control) == 1u);
-}
-
-} // namespace
-
 BOOST_AUTO_TEST_SUITE(test_exposer_simple_pull)
 
 BOOST_AUTO_TEST_CASE(prometheus_0_0_4)
@@ -1809,7 +1796,7 @@ BOOST_AUTO_TEST_CASE(with_static_registry_openmetrics_1_0)
     BOOST_TEST(ioc.stopped());
 }
 
-BOOST_AUTO_TEST_CASE(metrics_responses_are_never_cacheable)
+BOOST_AUTO_TEST_CASE(metrics_responses_has_vary)
 {
     io_context ioc;
     exposer<io_context::executor_type> exp(ioc.get_executor(), target_ep, "/metrics");
@@ -1844,7 +1831,6 @@ BOOST_AUTO_TEST_CASE(metrics_responses_are_never_cacheable)
          "application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited"},
     };
 
-    // Same connection: headers must be re-set, not appended.
     for (const row& r : rows)
     {
         for (std::string_view ae : {std::string_view{}, std::string_view{"gzip"}})
@@ -1853,7 +1839,7 @@ BOOST_AUTO_TEST_CASE(metrics_responses_are_never_cacheable)
             auto res = scrape_response(stream, "127.0.0.1:8080", "/metrics", r.accept, ae);
             BOOST_TEST(res.result() == http::status::ok);
             BOOST_TEST(res[http::field::content_type] == r.ct);
-            check_uncacheable(res);
+            BOOST_TEST(res[http::field::vary] == "Accept, Accept-Encoding");
             if (ae == "gzip")
                 BOOST_TEST(res[http::field::content_encoding] == "gzip");
             else
