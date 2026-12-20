@@ -1820,7 +1820,11 @@ BOOST_AUTO_TEST_CASE(metrics_responses_are_never_cacheable)
     c.inc(0.56);
     counter_vec cv("http_requests", {"method"});
     for (std::size_t j = 0; j < 40u; j++)
-        cv.with_labels({"m" + std::to_string(j)}).inc();
+    {
+        std::string labelvalue = "m";
+        labelvalue += std::to_string(j);
+        cv.with_labels({labelvalue}).inc();
+    }
     reg.register_metric(c);
     reg.register_metric(cv);
     exp.expose(reg);
