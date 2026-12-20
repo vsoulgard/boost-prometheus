@@ -14,13 +14,14 @@ used C++ client library for Prometheus. Boost.Prometheus targets the same
 problem space but makes different trade-offs. This page summarizes the
 differences so you can choose the right tool for your project.
 
-== OpenMetrics 1.0 support
+== Exposition formats
 
 prometheus-cpp emits only the Prometheus 0.0.4 text format with a fixed
-`Content-Type: text/plain`. Boost.Prometheus supports both Prometheus 0.0.4
-and https://prometheus.io/docs/specs/om/open_metrics_spec/[OpenMetrics 1.0],
-and negotiates the format per request via the `Accept` header. A single
-endpoint serves both ecosystems simultaneously.
+`Content-Type: text/plain`. Boost.Prometheus supports Prometheus 0.0.4,
+https://prometheus.io/docs/specs/om/open_metrics_spec/[OpenMetrics 1.0],
+and the binary https://github.com/prometheus/client_model/[PrometheusProto]
+protocol (delimited protobuf), and negotiates the format per request via the
+`Accept` header. A single endpoint serves all three ecosystems simultaneously.
 
 If your scrapers or downstream tooling expect OpenMetrics — for example,
 systems that rely on `# EOF`, `# UNIT`, or the OpenMetrics representation of
@@ -66,7 +67,7 @@ Boost.Prometheus offers two ways to define a metric:
   variants) — dynamic label values, mirroring prometheus-cpp's model.
 * **Compile-time** (`static_counter`, `static_gauge`, `static_histogram`,
   `static_info`) — label values are template arguments, validated by the
-  compiler, and the exposition text is generated at compile time.
+  compiler, and the exposition is generated at compile time.
 
 prometheus-cpp has no equivalent of the compile-time variant. For services
 with a bounded, known set of label values, the static API eliminates runtime
@@ -80,7 +81,7 @@ user-supplied label values, use the runtime variant.
 | Feature | Boost.Prometheus | prometheus-cpp
 
 | Exposition formats
-| Prometheus 0.0.4 and OpenMetrics 1.0, negotiated per request
+| Prometheus 0.0.4, OpenMetrics 1.0, and PrometheusProto (delimited protobuf), negotiated per request
 | Prometheus 0.0.4 only
 
 | HTTP layer
@@ -134,7 +135,7 @@ user-supplied label values, use the runtime variant.
 
 * Your service is already built on Boost.Asio and you want a metrics
   exposer that shares its event loop.
-* You need OpenMetrics 1.0 output.
+* You need OpenMetrics 1.0 or PrometheusProto output.
 * Label cardinality is bounded and known at compile time, and you want
   compile-time validation and compile-time serialization.
 * You want a header-only dependency with no separate library to build and
