@@ -442,8 +442,8 @@ public:
                 }
             }
 
-            // Prevent caches from serving mismatched content types or encodings.
-            response_.set(http::field::vary, "Accept, Accept-Encoding");
+            // Prevent caching.
+            response_.set(http::field::cache_control, "no-store");
             response_.version(req.version());
             response_.keep_alive(req.keep_alive());
             response_.prepare_payload();

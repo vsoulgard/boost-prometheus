@@ -93,7 +93,7 @@ BOOST_AUTO_TEST_CASE(delimiter_stays_minimal)
     // A long help pushes the family size past 127: the delimiter must grow to
     // two bytes, never to the 5-byte padded form used by vec families.
     const std::string long_help(200, 'x');
-    auto r = serialize_proto_prefix<"gauge">("g", metric_opts{.help = long_help});
+    auto r = serialize_proto_prefix<"gauge">("g", metric_opts{.help = long_help, .unit = ""});
     const auto families = split_families(r.base_string);
     BOOST_TEST_REQUIRE(families.size() == 1u);
     BOOST_TEST(framing_valid(r.base_string));

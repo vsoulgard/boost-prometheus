@@ -34,6 +34,10 @@ void observe_half(proto_histogram_cache& r, std::string& body)
                            i == 0 ? 0u : 1u);
 }
 
+std::vector<double> default_bounds = std::vector<double>(
+    boost::prometheus::default_buckets::values.cbegin(),
+    boost::prometheus::default_buckets::values.cend());
+
 } // namespace
 
 BOOST_AUTO_TEST_SUITE(test_serialize_proto_histogram_names)
@@ -55,7 +59,7 @@ BOOST_AUTO_TEST_CASE(help_unit)
 {
     const std::array<double, 2> bounds{0.25, 1.0};
     auto r = serialize_proto_histogram_names<"histogram">("test_h_seconds",
-        histogram_opts{.help = "help text", .unit = "seconds"}, bounds);
+        histogram_opts{.help = "help text", .unit = "seconds", .buckets = default_bounds}, bounds);
     std::string body = r.base_string;
     observe_half(r, body);
     expect_exact(body, k_hist_help_unit);
@@ -63,16 +67,15 @@ BOOST_AUTO_TEST_CASE(help_unit)
 
 BOOST_AUTO_TEST_CASE(default_buckets)
 {
-    std::span<const double> bounds = boost::prometheus::default_buckets::values;
     auto r = serialize_proto_histogram_names<"histogram">("request_duration_seconds",
-        histogram_opts{.unit = "seconds"}, bounds);
-    BOOST_TEST(r.buckets_count == bounds.size() + 1);
+        histogram_opts{.help = "", .unit = "seconds", .buckets = default_bounds}, default_bounds);
+    BOOST_TEST(r.buckets_count == default_bounds.size() + 1);
     BOOST_TEST(framing_valid(r.base_string));
-    for (std::size_t i = 0; i < bounds.size(); i++)
+    for (std::size_t i = 0; i < default_bounds.size(); i++)
         BOOST_TEST(read_double(r.base_string,
-            r.buckets_offset + i * proto::bucket_field_size + 11) == bounds[i]);
+            r.buckets_offset + i * proto::bucket_field_size + 11) == default_bounds[i]);
     BOOST_TEST(read_double(r.base_string,
-        r.buckets_offset + bounds.size() * proto::bucket_field_size + 11)
+        r.buckets_offset + default_bounds.size() * proto::bucket_field_size + 11)
         == std::numeric_limits<double>::infinity());
 }
 

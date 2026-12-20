@@ -24,7 +24,7 @@ BOOST_AUTO_TEST_CASE(basic)
         BOOST_TEST(base_string == std::string_view(
             "# TYPE free_bytes gauge\n"
             "free_bytes "));
-        BOOST_TEST(om_prefix_offset == 0);
+        BOOST_TEST(om_prefix_offset == 0u);
     }
     // Counter (special case)
     {
@@ -146,18 +146,18 @@ BOOST_AUTO_TEST_CASE(different_types_with_params)
 BOOST_AUTO_TEST_CASE(with_suffix)
 {
     auto [base_string, om_prefix_offset] = serialize_prefix<"gauge", "gauge", true, true, false, "_gsum">(
-        "foo", metric_opts{.help = "help text"});
+        "foo", metric_opts{.help = "help text", .unit = ""});
     BOOST_TEST(base_string == std::string_view(
         "# TYPE foo_gsum gauge\n"
         "# HELP foo_gsum help text\n"
         "foo_gsum "));
-    BOOST_TEST(om_prefix_offset == 0);
+    BOOST_TEST(om_prefix_offset == 0u);
 }
 
 BOOST_AUTO_TEST_CASE(with_name_offset)
 {
     auto result = serialize_prefix<"gauge", "gauge", true, true, true>(
-        "foo", metric_opts{.help = "help text"});
+        "foo", metric_opts{.help = "help text", .unit = ""});
     std::string_view metric_name = std::string_view(result.base_string).substr(
         result.metric_name_offset,
         3
@@ -167,7 +167,7 @@ BOOST_AUTO_TEST_CASE(with_name_offset)
         "# HELP foo help text\n"
         "foo "));
     BOOST_TEST(metric_name == std::string_view("foo"));
-    BOOST_TEST(result.openmetrics_prefix_offset == 0);
+    BOOST_TEST(result.openmetrics_prefix_offset == 0u);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

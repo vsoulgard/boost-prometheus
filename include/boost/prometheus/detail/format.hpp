@@ -10,6 +10,7 @@
 
 #include <boost/prometheus/info.hpp>
 
+#include <boost/prometheus/detail/always_false.hpp>
 #include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/metric_traits.hpp>
 
@@ -854,8 +855,9 @@ struct format
         template <typename RegistryType, typename BufferType, bool AppendEOF>
         static void serialize(RegistryType& registry, BufferType& out_buffer)
         {
-            static_assert(detail::supported_formats::prometheus_proto,
-                "PrometheusProto is disabled by BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO");
+            if constexpr (!detail::supported_formats::prometheus_proto)
+                static_assert(detail::always_false_v<RegistryType>,
+                    "PrometheusProto is disabled by BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO");
             registry.for_each([&](auto& metric)
             {
                 serialize(metric, out_buffer);
@@ -865,8 +867,9 @@ struct format
         template <typename StaticRegistryType, typename BufferType, bool AppendEOF>
         static void serialize(BufferType& out_buffer)
         {
-            static_assert(detail::supported_formats::prometheus_proto,
-                "PrometheusProto is disabled by BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO");
+            if constexpr (!detail::supported_formats::prometheus_proto)
+                static_assert(detail::always_false_v<StaticRegistryType>,
+                    "PrometheusProto is disabled by BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO");
             StaticRegistryType::for_each([&](auto& metric)
             {
                 serialize(metric, out_buffer);
