@@ -90,7 +90,7 @@ class info
     // for info (GAUGE named "<name>_info", value 1), so there is nothing to patch
     // at scrape time — a single memcpy of this buffer is the whole exposition.
     [[no_unique_address]]
-    proto_cache_type proto_string_;
+    proto_cache_type proto_;
 
     std::string series_name_;
 
@@ -187,7 +187,7 @@ public:
         std::span<const std::string_view> labels,
         std::span<const std::string_view> labelvalues)
     : internal_(init_internal(name, options)),
-    proto_string_(init_proto_string(name, options, labels, labelvalues)),
+    proto_(init_proto_string(name, options, labels, labelvalues)),
     series_name_(init_series_name(name, labels, labelvalues)) {}
 
     /**
@@ -200,7 +200,7 @@ public:
         std::span<const std::string> labels,
         std::span<const std::string> labelvalues)
     : internal_(init_internal(name, options)),
-    proto_string_(init_proto_string(name, options, labels, labelvalues)),
+    proto_(init_proto_string(name, options, labels, labelvalues)),
     series_name_(init_series_name(name, labels, labelvalues)) {}
 
     /**
@@ -215,7 +215,7 @@ public:
         std::vector<std::string>&& labels,
         std::vector<std::string>&& labelvalues)
     : internal_(init_internal(name, options)),
-    proto_string_(init_proto_string(name, options, labels, labelvalues)),
+    proto_(init_proto_string(name, options, labels, labelvalues)),
     series_name_(init_series_name(name, std::move(labels), std::move(labelvalues))) {}
 
     /**

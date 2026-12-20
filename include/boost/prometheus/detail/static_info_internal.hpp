@@ -31,13 +31,13 @@ struct static_info_internal
         std::string_view formatted_name;
         // Fully constant: LabelPairs + Gauge{value: 1}, nothing to patch
         [[no_unique_address]]
-        proto_cache_type proto_entry_;
+        proto_cache_type proto_;
 
         info_entry(std::string_view formatted_name) : formatted_name(formatted_name) {}
 
-        info_entry(std::string_view formatted_name, proto_cache_type proto_entry)
+        info_entry(std::string_view formatted_name, proto_cache_type proto)
         requires (has_proto)
-        : formatted_name(formatted_name), proto_entry_(proto_entry) {}
+        : formatted_name(formatted_name), proto_(proto) {}
     };
 
     std::string_view prometheus_header_;

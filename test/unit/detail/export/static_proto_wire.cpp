@@ -101,4 +101,14 @@ BOOST_AUTO_TEST_CASE(write_is_usable_in_a_constant_expression)
     }());
 }
 
+BOOST_AUTO_TEST_CASE(write_runtime)
+{
+    std::array<char, reversed::bytes_size> buf{};
+    const char* end = reversed::write(buf.data());
+    BOOST_TEST(end - buf.data() == static_cast<std::ptrdiff_t>(reversed::bytes_size));
+    expect_exact(std::string_view(buf.data(), buf.size()),
+        "0a 0a 0a 05 66 69 72 73 74 12 01 31 "
+        "0a 0b 0a 06 73 65 63 6f 6e 64 12 01 32 ");
+}
+
 BOOST_AUTO_TEST_SUITE_END()

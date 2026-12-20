@@ -10,6 +10,7 @@
 
 #include <boost/prometheus/info.hpp>
 
+#include <boost/prometheus/detail/config.hpp>
 #include <boost/prometheus/detail/metric_traits.hpp>
 
 #include <boost/prometheus/detail/export/proto_wire.hpp>
@@ -112,7 +113,7 @@ struct format
             (capacity > std::numeric_limits<std::size_t>::max() / 2)
                 ? std::numeric_limits<std::size_t>::max()
                 : capacity * 2;
-            out_buffer.reserve(grown);
+            out_buffer.reserve((std::max)(grown, new_size));
         }
         out_buffer.resize(new_size);
         std::memcpy(out_buffer.data() + offset, data.data(), data.size());
@@ -598,16 +599,6 @@ struct format
         template <typename H, typename BucketFn, typename SumCountFn>
         static void visit_histogram(H& h, BucketFn&& on_bucket, SumCountFn&& on_sum_count)
         {
-            auto walk = [&](auto& buffer) {
-                std::uint64_t cum_count = 0;
-                for (std::size_t i = 0; i < buffer.buckets.size(); ++i)
-                {
-                    cum_count += detail::load_relaxed(buffer.buckets[i].value);
-                    on_bucket(i, cum_count);
-                }
-                on_sum_count(detail::load_relaxed(buffer.sum), cum_count);
-            };
-
             if constexpr (H::is_atomic())
             {
                 std::lock_guard lock(detail::get_mutex(h));
@@ -630,7 +621,14 @@ struct format
             }
             else
             {
-                walk(h.buffers_[0]);
+                auto& buffer = h.buffers_[0];
+                std::uint64_t cum_count = 0;
+                for (std::size_t i = 0; i < buffer.buckets.size(); ++i)
+                {
+                    cum_count += detail::load_relaxed(buffer.buckets[i].value);
+                    on_bucket(i, cum_count);
+                }
+                on_sum_count(detail::load_relaxed(buffer.sum), cum_count);
             }
         }
 
@@ -723,6 +721,7 @@ struct format
             if (vec.size() == 0) return;
             const std::size_t base = begin_family(out);
             append(vec.proto_prefix_, out);
+            const std::size_t after_header = out.size();
             vec.for_each([&](auto& item){
                 const auto& c = item.second.internal_.proto_;
                 const std::size_t child = out.size();
@@ -731,6 +730,8 @@ struct format
                     out.data() + child + c.value_offset,
                     static_cast<double>(item.second.get_value()));
             });
+            // Prevent empty MetricFamily.
+            if (out.size() == after_header) { out.resize(base); return; }
             end_family(out, base);
         }
 
@@ -742,6 +743,7 @@ struct format
             if (vec.size() == 0) return;
             const std::size_t base = begin_family(out);
             append(vec.proto_prefix_, out);
+            const std::size_t after_header = out.size();
             vec.for_each([&](auto& item){
                 const auto& c = item.second.internal_.proto_;
                 const std::size_t child_offset = out.size();
@@ -757,6 +759,8 @@ struct format
                         detail::proto::patch_double(dst + c.sum_offset, sum);
                     });
             });
+            // Prevent empty MetricFamily.
+            if (out.size() == after_header) { out.resize(base); return; }
             end_family(out, base);
         }
 
@@ -766,25 +770,27 @@ struct format
             // A complete delimited MetricFamily: GAUGE "<name>_info", one Metric with
             // LabelPairs and value 1. Everything is constant, so there is nothing to
             // patch — the whole exposition of this metric is a single memcpy.
-            append(metric.proto_string_, out_buffer);
+            append(metric.proto_, out_buffer);
         }
 
         template <typename MetricVecType, typename BufferType> requires(
             prometheus::detail::info_vec_specialization<MetricVecType>)
-        static void serialize(MetricVecType& metric_vec, BufferType& out_buffer)
+        static void serialize(MetricVecType& metric_vec, BufferType& out)
         {
             if (metric_vec.size() == 0) return;
-
-            const std::size_t base = begin_family(out_buffer);
-            append(metric_vec.proto_prefix_, out_buffer);
+            const std::size_t base = begin_family(out);
+            append(metric_vec.proto_prefix_, out);
+            const std::size_t after_header = out.size();
             metric_vec.for_each([&](auto& item){
                 // Constant children: LabelPairs + Gauge{value: 1}. No patching at all,
                 // unlike counter/gauge vecs where a fixed64 slot is written per child.
-                append(item.second.proto_.base_string, out_buffer);
+                append(item.second.proto_.base_string, out);
             });
+            // Prevent empty MetricFamily.
+            if (out.size() == after_header) { out.resize(base); return; }
             // Length is back-patched from what was actually appended: children may be
             // inserted concurrently by with_labels() while we iterate.
-            end_family(out_buffer, base);
+            end_family(out, base);
         }
 
         template <typename StaticMetricType, typename BufferType> requires (
@@ -841,13 +847,15 @@ struct format
             const std::size_t base = begin_family(out);
             append(metric.proto_header_, out);
             for (const auto& el : metric.entries_)
-                append(el.proto_entry_, out);
+                append(el.proto_, out);
             end_family(out, base);
         }
 
         template <typename RegistryType, typename BufferType, bool AppendEOF>
         static void serialize(RegistryType& registry, BufferType& out_buffer)
         {
+            static_assert(detail::supported_formats::prometheus_proto,
+                "PrometheusProto is disabled by BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO");
             registry.for_each([&](auto& metric)
             {
                 serialize(metric, out_buffer);
@@ -857,6 +865,8 @@ struct format
         template <typename StaticRegistryType, typename BufferType, bool AppendEOF>
         static void serialize(BufferType& out_buffer)
         {
+            static_assert(detail::supported_formats::prometheus_proto,
+                "PrometheusProto is disabled by BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO");
             StaticRegistryType::for_each([&](auto& metric)
             {
                 serialize(metric, out_buffer);
