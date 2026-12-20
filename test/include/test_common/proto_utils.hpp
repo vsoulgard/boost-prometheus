@@ -9,10 +9,13 @@
 #define BOOST_PROMETHEUS_TEST_PROTO_UTILS_HPP
 
 #include <boost/prometheus/detail/format.hpp>
+#include <boost/prometheus/detail/string_buffer.hpp>
 
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -212,6 +215,63 @@ inline void expect_canon(std::string_view actual, std::string_view expected_hex)
     BOOST_TEST_INFO("actual:   " << to_hex(a));
     BOOST_TEST_INFO("expected: " << to_hex(e));
     BOOST_TEST(a == e);
+}
+
+// Exact comparison, delimiter included.
+inline void expect_exact(std::string_view actual, std::string_view expected_hex)
+{
+    const std::string expected = unhex(expected_hex);
+    BOOST_TEST_INFO("actual:   " << to_hex(actual));
+    BOOST_TEST_INFO("expected: " << to_hex(expected));
+    BOOST_TEST(actual == expected);
+}
+
+inline std::uint64_t read_fixed64(std::string_view s, std::size_t pos)
+{
+    BOOST_TEST_REQUIRE(pos + 8 <= s.size());
+    std::uint64_t u = 0;
+    for (unsigned i = 0; i < 8; i++)
+        u |= static_cast<std::uint64_t>(static_cast<unsigned char>(s[pos + i])) << (8 * i);
+    return u;
+}
+
+inline double read_double(std::string_view s, std::size_t pos)
+{
+    return std::bit_cast<double>(read_fixed64(s, pos));
+}
+
+// Compile-time hex decoding, so binary goldens can be used in static_assert —
+// the direct counterpart of the text-format static tests.
+template <boost::prometheus::detail::string_buffer Hex>
+consteval bool bytes_equal(std::string_view actual)
+{
+    constexpr std::string_view s = std::string_view(Hex);
+    constexpr std::size_t nibbles = [&]{
+        std::size_t n = 0;
+        for (char c : s)
+            if (c != ' ' && c != '\n' && c != '\t' && c != '\r') n++;
+        return n;
+    }();
+    static_assert(nibbles % 2 == 0, "odd number of hex digits in golden");
+
+    constexpr auto expected = [&]{
+        std::array<char, nibbles / 2> out{};
+        std::size_t pos = 0, acc = 0, have = 0;
+        for (char c : s)
+        {
+            if (c == ' ' || c == '\n' || c == '\t' || c == '\r') continue;
+            const unsigned v =
+                (c >= '0' && c <= '9') ? static_cast<unsigned>(c - '0') :
+                (c >= 'a' && c <= 'f') ? static_cast<unsigned>(c - 'a' + 10) :
+                (c >= 'A' && c <= 'F') ? static_cast<unsigned>(c - 'A' + 10) :
+                throw "invalid hex digit in golden";
+            acc = (acc << 4) | v;
+            if (++have == 2) { out[pos++] = static_cast<char>(acc); acc = 0; have = 0; }
+        }
+        return out;
+    }();
+
+    return actual == std::string_view(expected.data(), expected.size());
 }
 
 // Vec families use a fixed-width 5-byte padded delimiter, back-patched after the children.

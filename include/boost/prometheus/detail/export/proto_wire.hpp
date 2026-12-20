@@ -10,6 +10,7 @@
 
 #include <boost/assert.hpp>
 
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
