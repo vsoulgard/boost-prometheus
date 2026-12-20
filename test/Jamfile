@@ -21,6 +21,7 @@ run
     src/entry_point.cpp
     src/src.cpp
     [ glob unit/*.cpp ]
+    [ glob unit/serialize/*.cpp ]
 : requirements $(requirements)
 : target-name boost_prometheus_unittests
 ;

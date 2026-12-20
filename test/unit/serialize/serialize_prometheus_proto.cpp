@@ -433,7 +433,7 @@ void test_size_invariance_prometheus_proto()
     BOOST_TEST(split_families(before).size() == split_families(after).size());
 }
 
-BOOST_AUTO_TEST_SUITE(test_serialize_proto)
+BOOST_AUTO_TEST_SUITE(test_serialize_prometheus_proto)
 
 BOOST_AUTO_TEST_CASE(empty_prometheus_proto)
 {
