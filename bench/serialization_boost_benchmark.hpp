@@ -5,6 +5,9 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
+#ifndef BOOST_PROMETHEUS_BENCH_SERIALIZATION_BOOST_BENCHMARK_HPP
+#define BOOST_PROMETHEUS_BENCH_SERIALIZATION_BOOST_BENCHMARK_HPP
+
 #include <boost/prometheus/registry.hpp>
 #include <boost/prometheus/serialize.hpp>
 
@@ -18,8 +21,6 @@
 #include <list>
 #include <vector>
 
-using namespace boost::prometheus;
-
 inline void print_csv_header(std::size_t iterations)
 {
     std::cout << "# Compilier: " << BOOST_COMPILER
@@ -31,10 +32,13 @@ inline void print_csv_header(std::size_t iterations)
               << "\nmetric_count,ops_per_sec,time_per_op_ns\n";
 }
 
+template <typename FormatType>
 void run_benchmark(
     std::size_t iterations,
     const std::vector<std::size_t>& metric_counts)
 {
+    using namespace boost::prometheus;
+
     std::vector<std::string> metric_names;
     std::size_t names_count = *std::max_element(metric_counts.begin(), metric_counts.end());
     metric_names.resize(names_count);
@@ -81,7 +85,7 @@ void run_benchmark(
                 reg.register_metric(histogram_vecs.back());
             }
             std::string result;
-            serialize<format::prometheus_0_0_4>(reg, result);
+            serialize<FormatType>(reg, result);
             (void)result;
         }
         auto end_time = std::chrono::high_resolution_clock::now();
@@ -97,13 +101,4 @@ void run_benchmark(
     }
 }
 
-int main()
-{
-    const std::size_t iterations = 10000;
-    const std::vector<std::size_t> metric_counts = {60, 120, 600, 1200};
-
-    print_csv_header(iterations);
-    run_benchmark(iterations, metric_counts);
-
-    return 0;
-}
+#endif
