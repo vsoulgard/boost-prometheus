@@ -84,14 +84,6 @@ constexpr int parse_q(std::string_view v) noexcept
     return whole * 1000 + frac;
 }
 
-constexpr bool media_match(
-    std::string_view type, std::string_view sub,
-    std::string_view want_type, std::string_view want_sub) noexcept
-{
-    if (!iequals(type, want_type)) return false;
-    return iequals(sub, want_sub);
-}
-
 // First occurrence of `delim` that is not inside a quoted-string.
 // Honors quoted-pair escapes (RFC 9110 §5.6.4).
 constexpr std::size_t find_unquoted(std::string_view s, char delim) noexcept

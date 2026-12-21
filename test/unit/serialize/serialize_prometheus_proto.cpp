@@ -441,7 +441,7 @@ void test_buffer_type_prometheus_proto()
     c.inc();
     gauge g("free_bytes");
     g.set(-5.25);
-    histogram h("test_h", {.buckets = {0.25, 1.0}});
+    histogram h("test_h", {.help = "", .unit = "", .buckets = {0.25, 1.0}});
     h.observe(0.5);
     reg.register_metric(c);
     reg.register_metric(g);
