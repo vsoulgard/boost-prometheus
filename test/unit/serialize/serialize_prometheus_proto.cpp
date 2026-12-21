@@ -433,6 +433,46 @@ void test_size_invariance_prometheus_proto()
     BOOST_TEST(split_families(before).size() == split_families(after).size());
 }
 
+template <typename BufferType>
+void test_buffer_type_prometheus_proto()
+{
+    registry reg;
+    counter c("http_requests");
+    c.inc();
+    gauge g("free_bytes");
+    g.set(-5.25);
+    histogram h("test_h", {.buckets = {0.25, 1.0}});
+    h.observe(0.5);
+    reg.register_metric(c);
+    reg.register_metric(g);
+    reg.register_metric(h);
+
+    BufferType out;
+    serialize<format::prometheus_proto>(reg, out);
+    BOOST_TEST(framing_valid(as_bytes(out)));
+    expect_canon(as_bytes(out),
+        std::string(k_counter_1) + std::string(k_gauge_neg) + std::string(k_hist_1));
+
+    // Appending a second registry preserves the bytes already written.
+    const std::size_t first_size = out.size();
+    registry reg2;
+    counter_vec cv("http_requests", {"first", "second"});
+    cv.with_labels({"1", "2"}).inc();
+    reg2.register_metric(cv);
+    serialize<format::prometheus_proto>(reg2, out);
+    BOOST_TEST(out.size() == first_size + unhex(k_cvec_1).size());
+    expect_canon(as_bytes(out),
+        std::string(k_counter_1) + std::string(k_gauge_neg) +
+        std::string(k_hist_1) + std::string(k_cvec_1));
+
+    // In-place patching must work through the byte pointer for every buffer type.
+    BufferType patched;
+    c.inc(1e300);
+    serialize<format::prometheus_proto>(reg, patched);
+    BOOST_TEST(patched.size() == first_size);
+    BOOST_TEST(framing_valid(as_bytes(patched)));
+}
+
 BOOST_AUTO_TEST_SUITE(test_serialize_prometheus_proto)
 
 BOOST_AUTO_TEST_CASE(empty_prometheus_proto)
@@ -480,6 +520,9 @@ BOOST_AUTO_TEST_CASE(registry_mixed_prometheus_proto)             { test_registr
 BOOST_AUTO_TEST_CASE(registry_mixed_non_atomic_prometheus_proto)  { test_registry_mixed_prometheus_proto<atomic_policy<false>>(); }
 BOOST_AUTO_TEST_CASE(size_invariance_prometheus_proto)            { test_size_invariance_prometheus_proto<atomic_policy<true>>(); }
 BOOST_AUTO_TEST_CASE(size_invariance_non_atomic_prometheus_proto) { test_size_invariance_prometheus_proto<atomic_policy<false>>(); }
+BOOST_AUTO_TEST_CASE(buffer_std_string_prometheus_proto)          { test_buffer_type_prometheus_proto<std::string>(); }
+BOOST_AUTO_TEST_CASE(buffer_vector_char_prometheus_proto)         { test_buffer_type_prometheus_proto<std::vector<char>>(); }
+BOOST_AUTO_TEST_CASE(buffer_vector_uint8_prometheus_proto)        { test_buffer_type_prometheus_proto<std::vector<std::uint8_t>>(); }
 
 BOOST_AUTO_TEST_CASE(concurrent_histogram_prometheus_proto)
 {
@@ -901,6 +944,20 @@ BOOST_AUTO_TEST_CASE(static_empty_prometheus_proto)
     BOOST_TEST(result.empty()); // no families, no "# EOF"
 }
 
+template <typename BufferType>
+void test_static_buffer_type_prometheus_proto()
+{
+    using reg = static_registry<"proto_buffer_static">;
+    using c = static_counter<"test_c_seconds", help<"help text">, unit<"seconds">>;
+    using h = static_histogram<"test_h", buckets<0.25, 1.0>>;
+    reg::template register_metric<c>();
+    reg::template register_metric<h>();
+
+    BufferType out;
+    serialize<format::prometheus_proto, reg>(out);
+    BOOST_TEST(framing_valid(as_bytes(out)));
+}
+
 BOOST_AUTO_TEST_CASE(static_counter_prometheus_proto)               { test_static_counter_prometheus_proto<atomic_policy<true>, "atom">(); }
 BOOST_AUTO_TEST_CASE(static_counter_non_atomic_prometheus_proto)    { test_static_counter_prometheus_proto<atomic_policy<false>, "non_atom">(); }
 BOOST_AUTO_TEST_CASE(static_int_counter_prometheus_proto)           { test_static_int_counter_prometheus_proto<atomic_policy<true>, "atom">(); }
@@ -923,5 +980,8 @@ BOOST_AUTO_TEST_CASE(static_info_labels_prometheus_proto)           { test_stati
 BOOST_AUTO_TEST_CASE(static_info_labels_non_atomic_prometheus_proto){ test_static_info_labels_prometheus_proto<atomic_policy<false>, "non_atom">(); }
 BOOST_AUTO_TEST_CASE(static_size_invariance_prometheus_proto)       { test_static_size_invariance_prometheus_proto<atomic_policy<true>, "atom">(); }
 BOOST_AUTO_TEST_CASE(static_size_invariance_non_atomic_prometheus_proto){ test_static_size_invariance_prometheus_proto<atomic_policy<false>, "non_atom">(); }
+BOOST_AUTO_TEST_CASE(static_buffer_std_string_prometheus_proto)   { test_static_buffer_type_prometheus_proto<std::string>(); }
+BOOST_AUTO_TEST_CASE(static_buffer_vector_char_prometheus_proto)  { test_static_buffer_type_prometheus_proto<std::vector<char>>(); }
+BOOST_AUTO_TEST_CASE(static_buffer_vector_uint8_prometheus_proto) { test_static_buffer_type_prometheus_proto<std::vector<std::uint8_t>>(); }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -234,4 +234,44 @@ BOOST_AUTO_TEST_CASE(static_only_exposer_negotiation)
     BOOST_TEST(ioc.stopped());
 }
 
+BOOST_AUTO_TEST_CASE(repeated_accept_fields)
+{
+    io_context ioc;
+    exposer exp(ioc.get_executor(), target_ep, "/metrics");
+    std::thread ioc_thread([&ioc]{ ioc.run(); });
+
+    registry reg;
+    counter c("test_c_seconds", {.help = "help text", .unit = "seconds"});
+    c.inc();
+    reg.register_metric(c);
+    exp.expose(reg);
+
+    beast::tcp_stream stream(ioc);
+    beast::error_code ec;
+    stream.connect(target_ep, ec);
+    if (ec) BOOST_FAIL("Failed to connect: " << ec.message());
+
+    http::request<http::empty_body> req{http::verb::get, route, 11};
+    req.set(http::field::host, host);
+    req.insert(http::field::accept, "text/plain;version=0.0.4;q=0.2");
+    req.insert(http::field::accept, proto_range);   // q=1, must not be ignored
+    req.keep_alive(true);
+    http::write(stream, req, ec);
+    if (ec) BOOST_FAIL("Failed to write request: " << ec.message());
+
+    beast::flat_buffer buffer;
+    http::response<http::string_body> res;
+    http::read(stream, buffer, res, ec);
+    if (ec) BOOST_FAIL("Failed to read response: " << ec.message());
+
+    BOOST_TEST(res.result() == http::status::ok);
+    BOOST_TEST(res[http::field::content_type] == ct_proto);
+    BOOST_TEST(framing_valid(res.body()));
+    expect_bytes(res.body(), k_counter_help_unit);
+
+    stream.socket().shutdown(ip::tcp::socket::shutdown_both, ec);
+    ioc.stop();
+    if (ioc_thread.joinable()) ioc_thread.join();
+}
+
 BOOST_AUTO_TEST_SUITE_END()

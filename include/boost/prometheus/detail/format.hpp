@@ -26,6 +26,7 @@
 #include <limits>
 #include <mutex>
 #include <string_view>
+#include <type_traits>
 
 namespace boost::prometheus {
 
@@ -635,11 +636,23 @@ struct format
 
         static constexpr std::size_t delimiter_size = detail::proto::padded_delimiter_size;  // 5
 
+        // The protobuf encoder operates on raw bytes. Buffers of char, signed char,
+        // unsigned char (std::uint8_t) and std::byte are all accepted.
+        template <typename BufferType>
+        static char* byte_data(BufferType& out) noexcept
+        {
+            static_assert(sizeof(typename BufferType::value_type) == 1,
+                "BufferType::value_type must be exactly one byte wide");
+            static_assert(std::is_trivially_copyable_v<typename BufferType::value_type>,
+                "BufferType::value_type must be trivially copyable");
+            return reinterpret_cast<char*>(out.data());
+        }
+
         template <typename BufferType>
         static std::size_t begin_family(BufferType& out)
         {
             const std::size_t base = out.size();
-            append(std::string_view("\0\0\0\0\0", delimiter_size), out);  // placeholder
+            out.resize(base + delimiter_size);
             return base;
         }
 
@@ -650,7 +663,7 @@ struct format
             BOOST_ASSERT_MSG(family_size <= std::numeric_limits<std::uint32_t>::max(),
                 "Record length must fit into 32 bits");
             detail::proto::write_padded_delimiter(
-                out.data() + base, static_cast<std::uint32_t>(family_size));
+                byte_data(out) + base, static_cast<std::uint32_t>(family_size));
         }
 
         template <typename MetricType, typename BufferType> requires (
@@ -670,7 +683,7 @@ struct format
             const std::size_t base = out.size();
             append(c.base_string, out);
             detail::proto::patch_double(
-                out.data() + base + c.value_offset,
+                byte_data(out) + base + c.value_offset,
                 static_cast<double>(metric.get_value()));
         }
 
@@ -690,7 +703,7 @@ struct format
 
             // Take the pointer after append (it may reallocate). Nothing below
             // appends, so dst/slot stay valid for the whole traversal.
-            char* dst = out.data() + base;
+            char* dst = byte_data(out) + base;
             char* slot = dst + c.buckets_offset;
 
             BOOST_ASSERT_MSG(c.buckets_count == metric.internal_.bucket_boundaries_.size() + 1,
@@ -728,7 +741,7 @@ struct format
                 const std::size_t child = out.size();
                 append(c.base_string, out);
                 detail::proto::patch_double(
-                    out.data() + child + c.value_offset,
+                    byte_data(out) + child + c.value_offset,
                     static_cast<double>(item.second.get_value()));
             });
             // Prevent empty MetricFamily.
@@ -749,7 +762,7 @@ struct format
                 const auto& c = item.second.internal_.proto_;
                 const std::size_t child_offset = out.size();
                 append(c.base_string, out);
-                char* dst = out.data() + child_offset;
+                char* dst = byte_data(out) + child_offset;
                 char* slot = dst + c.buckets_offset;
                 visit_histogram(item.second.internal_,
                     [&](std::size_t i, std::uint64_t cum) {
@@ -808,7 +821,7 @@ struct format
                 const std::size_t off = out.size();
                 append(el.proto_.base_string, out);
                 detail::proto::patch_double(
-                    out.data() + off + el.proto_.value_offset,
+                    byte_data(out) + off + el.proto_.value_offset,
                     static_cast<double>(el.get_value()));
             }
             end_family(out, base);
@@ -826,7 +839,7 @@ struct format
                 const auto& c = el.proto_;
                 const std::size_t off = out.size();
                 append(c.base_string, out);
-                char* const dst = out.data() + off;
+                char* const dst = byte_data(out) + off;
                 char* slot = dst + c.buckets_offset;
                 visit_histogram(el,
                     [&](std::size_t i, std::uint64_t cum) {

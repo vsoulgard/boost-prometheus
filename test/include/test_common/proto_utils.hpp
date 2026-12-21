@@ -240,6 +240,13 @@ inline double read_double(std::string_view s, std::size_t pos)
     return std::bit_cast<double>(read_fixed64(s, pos));
 }
 
+template <typename BufferType>
+inline std::string_view as_bytes(const BufferType& buf) noexcept
+{
+    static_assert(sizeof(typename BufferType::value_type) == 1);
+    return std::string_view(reinterpret_cast<const char*>(buf.data()), buf.size());
+}
+
 // Compile-time hex decoding, so binary goldens can be used in static_assert —
 // the direct counterpart of the text-format static tests.
 template <boost::prometheus::detail::string_buffer Hex>
