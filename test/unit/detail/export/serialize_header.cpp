@@ -23,7 +23,7 @@ BOOST_AUTO_TEST_CASE(basic)
             "test_g", metric_opts{});
         BOOST_TEST(base_string == std::string_view(
             "# TYPE test_g gauge\n"));
-        BOOST_TEST(om_header_offset == 0);
+        BOOST_TEST(om_header_offset == 0u);
     }
     // Counter (special case)
     {

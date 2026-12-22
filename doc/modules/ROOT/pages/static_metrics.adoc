@@ -22,6 +22,12 @@ serialized during compilation. There is no runtime lookup of labels, no
 hashing, and no allocation on the hot path: a single `inc()` compiles down
 to a direct atomic update on pre-resolved storage.
 
+The same holds for PrometheusProto:
+the family metadata, the sorted label pairs, and the bucket bounds are baked
+into compile-time byte blobs. Serializing a static registry in that format
+copies those blobs and patches the values in place — no encoding work is
+done at runtime.
+
 The following:
 [source,cpp]
 ----

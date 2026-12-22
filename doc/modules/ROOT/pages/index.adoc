@@ -21,14 +21,19 @@ integrate naturally with Boost.Asio.
 |===
 | Feature | Description
 
-| Both text formats
-| OpenMetrics 1.0 and Prometheus 0.0.4.
+| Three exposition formats
+| Prometheus 0.0.4 text, OpenMetrics 1.0 text, and https://github.com/prometheus/client_model/[PrometheusProto]
+  (delimited protobuf), negotiated per request via `Accept`.
+
+| Optional binary format
+| PrometheusProto can be compiled out entirely with
+  `BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO`.
 
 | Asio-native
 | Integrates with your existing `io_context`.
 
 | Compile-time static metrics
-| labels are validated by the compiler, and the exposition text is serialized at compile time — minimal overhead.
+| labels are validated by the compiler, and the exposition is serialized at compile time — minimal overhead.
 
 | Header-only
 | Just include and go.

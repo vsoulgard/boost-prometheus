@@ -21,6 +21,14 @@
     template <typename,                                                     \
         ::boost::prometheus::detail::string_buffer,                         \
         typename...>                                                        \
-    friend class ::boost::prometheus::detail::static_serialize_header;
+    friend class ::boost::prometheus::detail::static_serialize_header;      \
+    template <typename,                                                     \
+        ::boost::prometheus::detail::string_buffer,                         \
+        typename...>                                                        \
+    friend class ::boost::prometheus::detail::static_serialize_proto_header; \
+    template <typename, auto...>                                            \
+    friend struct ::boost::prometheus::detail::static_serialize_proto_name; \
+    template <typename, auto, auto...>                                      \
+    friend struct ::boost::prometheus::detail::static_serialize_proto_histogram_name;
 
 #endif

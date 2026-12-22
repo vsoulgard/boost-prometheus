@@ -16,11 +16,16 @@
 #include <boost/prometheus/detail/export/metric_type_string.hpp>
 #include <boost/prometheus/detail/export/serialize_header.hpp>
 #include <boost/prometheus/detail/export/serialize_name_with_labels.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_header.hpp>
+#include <boost/prometheus/detail/export/serialize_proto_name_with_labels.hpp>
 
 #include <boost/assert.hpp>
 
+#include <algorithm>
+#include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace boost::prometheus {
@@ -77,7 +82,16 @@ class info
     using internal_type = detail::basic_metric_internal<atomic_policy<false>, true, true>;
 
     internal_type internal_;
-    
+
+    static constexpr bool has_proto = detail::supported_formats::prometheus_proto;
+    using proto_cache_type = std::conditional_t<has_proto, std::string, std::tuple<>>;
+
+    // PrometheusProto: a complete delimited MetricFamily. Everything is constant
+    // for info (GAUGE named "<name>_info", value 1), so there is nothing to patch
+    // at scrape time — a single memcpy of this buffer is the whole exposition.
+    [[no_unique_address]]
+    proto_cache_type proto_;
+
     std::string series_name_;
 
     // Serialization
@@ -86,15 +100,54 @@ class info
     BOOST_PROMETHEUS_DECL
     static internal_type init_internal(std::string_view name, const info_opts& options);
 
-    template <typename SpanType1, typename SpanType2>
-    static std::string init_series_name(std::string_view name, SpanType1&& labels, SpanType2&& labelvalues)
+    template <typename LabelsType, typename LabelValuesType>
+    static auto init_proto_string(
+        std::string_view name,
+        const info_opts& options,
+        const LabelsType& labels,
+        const LabelValuesType& labelvalues)
+    {
+        if constexpr (!has_proto)
+            return proto_cache_type{};
+        else
+        {
+            BOOST_ASSERT_MSG(labels.size() == labelvalues.size(), "Incorrect label values count");
+            constexpr auto om_type = detail::metric_type_string<info>::openmetrics_type; // "info"
+
+            // Non-owning views on purpose: labels must stay intact for init_series_name()
+            std::vector<std::pair<std::string_view, std::size_t>> labels_with_idx;
+            labels_with_idx.reserve(labels.size());
+            for (std::size_t i = 0; i < labels.size(); i++)
+                labels_with_idx.emplace_back(labels[i], i);
+            std::sort(labels_with_idx.begin(), labels_with_idx.end());
+
+            auto header = detail::serialize_proto_header<om_type>(name, options);
+            auto entry  = detail::serialize_proto_name_with_labels<om_type>(labels_with_idx, labelvalues);
+
+            const std::size_t family_size = header.base_string.size() + entry.base_string.size();
+            BOOST_ASSERT_MSG(family_size <= std::numeric_limits<std::uint32_t>::max(),
+                "Record length must fit into 32 bits");
+
+            std::string result;
+            result.resize(detail::proto::varint_size(family_size) + family_size);
+            char* p = detail::proto::write_varint(result.data(), family_size);
+            std::memcpy(p, header.base_string.data(), header.base_string.size());
+            p += header.base_string.size();
+            std::memcpy(p, entry.base_string.data(), entry.base_string.size());
+            BOOST_ASSERT(p + entry.base_string.size() == result.data() + result.size());
+            return result;
+        }
+    }
+
+    template <typename LabelsType, typename LabelValuesType>
+    static std::string init_series_name(std::string_view name, LabelsType&& labels, LabelValuesType&& labelvalues)
     {
         BOOST_ASSERT_MSG(labels.size() == labelvalues.size(), "Incorrect label values count");
         std::vector<std::pair<std::string, std::size_t>> labels_with_idx;
         labels_with_idx.reserve(labels.size());
         for (std::size_t i = 0; i < labels.size(); i++)
         {
-            if constexpr (std::is_lvalue_reference_v<SpanType1>)
+            if constexpr (std::is_lvalue_reference_v<LabelsType>)
                 labels_with_idx.emplace_back(labels[i], i);
             else
                 labels_with_idx.emplace_back(std::move(labels[i]), i);
@@ -134,6 +187,7 @@ public:
         std::span<const std::string_view> labels,
         std::span<const std::string_view> labelvalues)
     : internal_(init_internal(name, options)),
+    proto_(init_proto_string(name, options, labels, labelvalues)),
     series_name_(init_series_name(name, labels, labelvalues)) {}
 
     /**
@@ -146,6 +200,7 @@ public:
         std::span<const std::string> labels,
         std::span<const std::string> labelvalues)
     : internal_(init_internal(name, options)),
+    proto_(init_proto_string(name, options, labels, labelvalues)),
     series_name_(init_series_name(name, labels, labelvalues)) {}
 
     /**
@@ -160,6 +215,7 @@ public:
         std::vector<std::string>&& labels,
         std::vector<std::string>&& labelvalues)
     : internal_(init_internal(name, options)),
+    proto_(init_proto_string(name, options, labels, labelvalues)),
     series_name_(init_series_name(name, std::move(labels), std::move(labelvalues))) {}
 
     /**

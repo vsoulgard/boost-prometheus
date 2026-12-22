@@ -62,6 +62,33 @@ inline std::string make_request(
     return std::move(res.body());
 }
 
+inline http::response<http::string_body> scrape_response(
+    beast::tcp_stream& stream,
+    std::string_view host,
+    std::string_view route,
+    std::string_view accept,
+    std::string_view accept_encoding = {})
+{
+    http::request<http::empty_body> req{http::verb::get, route, 11};
+    req.set(http::field::host, host);
+    req.set(http::field::user_agent, "Prometheus/3.0.0");
+    if (!accept.empty())          // empty => no Accept header at all
+        req.set(http::field::accept, accept);
+    if (!accept_encoding.empty())
+        req.set(http::field::accept_encoding, accept_encoding);
+    req.keep_alive(true);
+
+    beast::error_code ec;
+    http::write(stream, req, ec);
+    if (ec) BOOST_FAIL("Failed to write request: " << ec.message());
+
+    beast::flat_buffer buffer;
+    http::response<http::string_body> res;
+    http::read(stream, buffer, res, ec);
+    if (ec) BOOST_FAIL("Failed to read response: " << ec.message());
+    return res;
+}
+
 } // namespace boost::prometheus::test
 
 #endif

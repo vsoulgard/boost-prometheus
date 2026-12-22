@@ -113,6 +113,51 @@ count_name_sv_(std::string_view(base_histogram_string_).substr(
 )) {}
 
 template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
+histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::histogram_internal(
+    std::span<const double> bucket_boundaries,
+    std::string&& base_histogram_string,
+    const std::vector<std::size_t>& bucket_offsets,
+    std::size_t sum_offset,
+    std::size_t count_offset,
+    proto_cache_type&& proto
+) requires (!(HasBaseString && HasPrefixSVs) && has_proto)
+: bucket_boundaries_(bucket_boundaries),
+buffers_(init_buffers()),
+base_histogram_string_(std::move(base_histogram_string)),
+bucket_names_svs_(init_bucket_names(base_histogram_string_, bucket_offsets, sum_offset)),
+sum_name_sv_(std::string_view(base_histogram_string_).substr(
+    sum_offset, count_offset - sum_offset
+)),
+count_name_sv_(std::string_view(base_histogram_string_).substr(
+    count_offset, base_histogram_string_.size() - count_offset
+)),
+proto_(std::move(proto)) {}
+
+template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
+histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::histogram_internal(
+    std::string&& base_string,
+    std::size_t openmetrics_prefix_offset,
+    std::span<const double> bucket_boundaries,
+    std::string&& base_histogram_string,
+    const std::vector<std::size_t>& bucket_offsets,
+    std::size_t sum_offset,
+    std::size_t count_offset,
+    proto_cache_type&& proto
+) requires (HasBaseString && HasPrefixSVs && has_proto)
+: base_type(std::move(base_string), openmetrics_prefix_offset),
+bucket_boundaries_(bucket_boundaries),
+buffers_(init_buffers()),
+base_histogram_string_(std::move(base_histogram_string)),
+bucket_names_svs_(init_bucket_names(base_histogram_string_, bucket_offsets, sum_offset)),
+sum_name_sv_(std::string_view(base_histogram_string_).substr(
+    sum_offset, count_offset - sum_offset
+)),
+count_name_sv_(std::string_view(base_histogram_string_).substr(
+    count_offset, base_histogram_string_.size() - count_offset
+)),
+proto_(std::move(proto)) {}
+
+template <typename AtomicPolicyType, bool HasBaseString, bool HasPrefixSVs>
 void histogram_internal<AtomicPolicyType, HasBaseString, HasPrefixSVs>::observe(double value, std::uint64_t count) noexcept
 {
     auto it = std::lower_bound(bucket_boundaries_.begin(), bucket_boundaries_.end(), value);

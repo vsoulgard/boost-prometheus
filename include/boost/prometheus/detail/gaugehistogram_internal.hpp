@@ -23,10 +23,13 @@
 
 namespace boost::prometheus::detail {
 
-template <typename AtomicPolicy, bool HasBaseString = true, bool HasPrefixSVs = true>
+template <typename AtomicPolicy, bool HasBaseString, bool HasPrefixSVs>
 struct gaugehistogram_internal : public histogram_internal<AtomicPolicy, HasBaseString, HasPrefixSVs>
 {
     using base_type = histogram_internal<AtomicPolicy, HasBaseString, HasPrefixSVs>;
+
+    static constexpr bool has_proto = supported_formats::prometheus_proto;
+    using proto_cache_type = std::conditional_t<has_proto, proto_histogram_cache, proto_disabled_cache>;
 
     // Falback 0.0.4 headers
     const std::string sum_header;
@@ -53,6 +56,30 @@ struct gaugehistogram_internal : public histogram_internal<AtomicPolicy, HasBase
         std::string&& sum_header,
         std::string&& count_header
     ) requires (HasBaseString && HasPrefixSVs);
+
+    gaugehistogram_internal(
+        std::span<const double> bucket_boundaries,
+        std::string&& base_histogram_string,
+        const std::vector<std::size_t>& bucket_offsets,
+        std::size_t sum_offset,
+        std::size_t count_offset,
+        std::string&& sum_header,
+        std::string&& count_header,
+        proto_cache_type&& proto
+    ) requires (!(HasBaseString && HasPrefixSVs) && has_proto);
+
+    gaugehistogram_internal(
+        std::string&& base_string,
+        std::size_t openmetrics_prefix_offset,
+        std::span<const double> bucket_boundaries,
+        std::string&& base_histogram_string,
+        const std::vector<std::size_t>& bucket_offsets,
+        std::size_t sum_offset,
+        std::size_t count_offset,
+        std::string&& sum_header,
+        std::string&& count_header,
+        proto_cache_type&& proto
+    ) requires (HasBaseString && HasPrefixSVs && has_proto);
 
     void sub(double value, std::uint64_t count) noexcept;
 };

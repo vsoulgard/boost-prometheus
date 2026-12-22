@@ -48,9 +48,21 @@ if(BOOST_PROMETHEUS_INTEGRATION_TESTS)
     # OpenSSL required for SSL integration tests
     find_package(OpenSSL REQUIRED)
     file(GLOB_RECURSE INTEGRATION_TEST_SOURCES CONFIGURE_DEPENDS "integration/*.cpp")
+    # The disabled-proto suite lives under integration/ but must not be linked
+    # into the default target: it asserts that PrometheusProto is disabled.
+    list(FILTER INTEGRATION_TEST_SOURCES EXCLUDE REGEX "/disabled_prometheus_proto/")
     add_boost_test(integrationtests ${INTEGRATION_TEST_SOURCES})
     target_link_libraries(${PROJECT_NAME}_integrationtests
         PRIVATE
             OpenSSL::SSL
+    )
+    # Same exposer, but built with PrometheusProto compiled out.
+    # No OpenSSL needed.
+    file(GLOB_RECURSE DISABLED_PROTO_TEST_SOURCES CONFIGURE_DEPENDS
+        "integration/disabled_prometheus_proto/*.cpp")
+    add_boost_test(integrationtests_disabled_proto ${DISABLED_PROTO_TEST_SOURCES})
+    target_compile_definitions(${PROJECT_NAME}_integrationtests_disabled_proto
+        PRIVATE
+            BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO
     )
 endif()

@@ -25,7 +25,6 @@
 #include <thread>
 
 using namespace boost;
-using namespace beast;
 using namespace boost::asio;
 using namespace boost::prometheus;
 using namespace boost::prometheus::test;
@@ -1795,6 +1794,63 @@ BOOST_AUTO_TEST_CASE(with_static_registry_openmetrics_1_0)
     if (ioc_thread.joinable())
         ioc_thread.join();
     BOOST_TEST(ioc.stopped());
+}
+
+BOOST_AUTO_TEST_CASE(metrics_responses_has_vary)
+{
+    io_context ioc;
+    exposer<io_context::executor_type> exp(ioc.get_executor(), target_ep, "/metrics");
+    std::thread ioc_thread([&ioc]{ ioc.run(); });
+
+    registry reg;
+    counter c("test_seconds", {.help = "help text", .unit = "seconds"});
+    c.inc(0.56);
+    counter_vec cv("http_requests", {"method"});
+    for (std::size_t j = 0; j < 40u; j++)
+    {
+        std::string labelvalue = "m";
+        labelvalue += std::to_string(j);
+        cv.with_labels({labelvalue}).inc();
+    }
+    reg.register_metric(c);
+    reg.register_metric(cv);
+    exp.expose(reg);
+
+    beast::tcp_stream stream(ioc);
+    beast::error_code ec;
+    stream.connect(target_ep, ec);
+    if (ec) BOOST_FAIL("Failed to connect: " << ec.message());
+
+    struct row { std::string_view accept; std::string_view ct; };
+    const row rows[] = {
+        {"",          "text/plain; version=0.0.4; charset=utf-8"},
+        {"*/*",       "text/plain; version=0.0.4; charset=utf-8"},
+        {"text/plain;version=0.0.4",  "text/plain; version=0.0.4; charset=utf-8"},
+        {"application/openmetrics-text;version=1.0.0", "application/openmetrics-text; version=1.0.0; charset=utf-8"},
+        {"application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited",
+         "application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited"},
+    };
+
+    for (const row& r : rows)
+    {
+        for (std::string_view ae : {std::string_view{}, std::string_view{"gzip"}})
+        {
+            BOOST_TEST_INFO("Accept: " << r.accept << " / Accept-Encoding: " << ae);
+            auto res = scrape_response(stream, "127.0.0.1:8080", "/metrics", r.accept, ae);
+            BOOST_TEST(res.result() == http::status::ok);
+            BOOST_TEST(res[http::field::content_type] == r.ct);
+            BOOST_TEST(res[http::field::vary] == "Accept, Accept-Encoding");
+            if (ae == "gzip")
+                BOOST_TEST(res[http::field::content_encoding] == "gzip");
+            else
+                BOOST_TEST(res[http::field::content_encoding].empty());
+        }
+    }
+
+    ioc.stop();
+    if (ioc_thread.joinable())
+        ioc_thread.join();
+    stream.socket().shutdown(ip::tcp::socket::shutdown_both, ec);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

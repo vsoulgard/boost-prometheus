@@ -9,6 +9,7 @@
 #define BOOST_PROMETHEUS_HISTOGRAM_ITEM_HPP
 
 #include <boost/prometheus/detail/histogram_internal.hpp>
+#include <boost/prometheus/detail/proto_cache.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 #include <vector>
@@ -44,6 +45,7 @@ struct histogram_item_params
     std::size_t sum_offset;
     /// Offset of the `_count` name in `base_string`.
     std::size_t count_offset;
+    proto_histogram_cache proto;
 };
 
 } // namespace detail
@@ -104,6 +106,8 @@ class histogram_item
 {
     using internal_type = detail::histogram_internal<AtomicPolicyType, false, false>;
 
+    static constexpr bool has_proto = internal_type::has_proto;
+
     internal_type internal_;
 
     // Serialization
@@ -133,6 +137,30 @@ public:
         params.buckets_offsets,
         params.sum_offset,
         params.count_offset
+    ) {}
+
+    /**
+     * \brief Constructs an item from pre-serialized parameters.
+     *
+     * \warning Do not call directly. This constructor is intended for
+     *          use by \ref histogram_vec via `with_labels()`. The
+     *          `bucket_boundaries` field of \p params is stored as a
+     *          non-owning span; the referenced storage must outlive the
+     *          item.
+     *
+     * \param params Pre-serialized cache (text + proto), bucket offsets, and a span to
+     *        bucket boundaries owned by the parent vector. See
+     *        \ref histogram_item_params.
+     */
+    histogram_item(detail::histogram_item_params&& params)
+    requires (has_proto)
+    : internal_(
+        params.bucket_boundaries,
+        std::move(params.base_string),
+        params.buckets_offsets,
+        params.sum_offset,
+        params.count_offset,
+        std::move(params.proto)
     ) {}
 
     /**

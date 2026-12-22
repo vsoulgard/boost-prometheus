@@ -13,11 +13,15 @@ from subprocess import check_output
 
 lib_boost_name = "Boost.Prometheus"
 lib_prom_cpp_name = "prometheus-cpp"
+lib_boost_proto_name = "Boost.Prometheus (Proto)"
 
 colors = {
     lib_prom_cpp_name: '#ef1b04',
-    lib_boost_name: '#0a6cdd'
+    lib_boost_name: '#0a6cdd',
+    lib_boost_proto_name: '#1a9850'
 }
+
+library_order = (lib_prom_cpp_name, lib_boost_name, lib_boost_proto_name)
 
 def run_benchmark(bench_path, executable_name):
     """Runs benchmark and returns (DataFrame, metadata lines)"""
@@ -36,7 +40,6 @@ def run_benchmark(bench_path, executable_name):
     from io import StringIO
     return pd.read_csv(StringIO('\n'.join(data))), meta
 
-
 def load_pair(run_benchmark, bench_path, boost_name, prom_name):
     boost, boost_meta = run_benchmark(bench_path, boost_name)
     boost["library"] = lib_boost_name
@@ -45,6 +48,11 @@ def load_pair(run_benchmark, bench_path, boost_name, prom_name):
     df = pd.concat([boost, prom], ignore_index=True)
     return df, boost_meta or prom_meta
 
+def load_triple(run_benchmark, bench_path, boost_name, prom_name, boost_proto_name):
+    df, meta = load_pair(run_benchmark, bench_path, boost_name, prom_name)
+    proto, proto_meta = run_benchmark(bench_path, boost_proto_name)
+    proto["library"] = lib_boost_proto_name
+    return pd.concat([df, proto], ignore_index=True), meta or proto_meta
 
 def environment_lines(meta):
     cpu = cpuinfo.get_cpu_info().get("brand_raw", "unknown CPU")
@@ -76,44 +84,56 @@ def thread_stats(df, num_labels=None):
 
     return threads, prom_ops, boost_ops, differences
 
-
 def make_table(x_values, left_vals, right_vals, differences,
     font_size=12, row_height=26,
     values_fmt="{:.2f}", header_suffix="",
-    x_header="Threads"):
+    x_header="Threads",
+    extra_vals=None, extra_differences=None,
+    extra_header=lib_boost_proto_name,
+    extra_color=colors[lib_boost_proto_name]):
     n = len(x_values)
     zebra = ["#ffffff", "#f4f4f4"] * ((n + 1) // 2)
 
+    headers = [x_header,
+               f"{lib_prom_cpp_name}{header_suffix}",
+               f"{lib_boost_name}{header_suffix}",
+               "Difference"]
+    columns = [list(x_values),
+               [values_fmt.format(v) for v in left_vals],
+               [values_fmt.format(v) for v in right_vals],
+               [f"{v:.2f}x" for v in differences]]
+    fills = [zebra[:n], zebra[:n], zebra[:n], ["#dceffc"] * n]
+    fonts = [["#333333"] * n, ["#333333"] * n,
+             ["#333333"] * n, ["#0a6cdd"] * n]
+
+    if extra_vals is not None:
+        headers.insert(3, extra_header)
+        columns.insert(3, [values_fmt.format(v) for v in extra_vals])
+        fills.insert(3, zebra[:n])
+        fonts.insert(3, ["#333333"] * n)
+    if extra_differences is not None:
+        headers.append("Difference (Proto)")
+        columns.append([f"{v:.2f}x" for v in extra_differences])
+        fills.append(["#dceffc"] * n)
+        fonts.append([extra_color] * n)
+
     return go.Table(
         header=dict(
-            values=[x_header,
-                    f"prometheus-cpp{header_suffix}",
-                    f"Boost.Prometheus{header_suffix}",
-                    "Difference"],
+            values=headers,
             fill_color="#3d3d3d",
             font=dict(color="white", size=font_size),
             align="center",
             line_color="white",
         ),
         cells=dict(
-            values=[
-                x_values,
-                [values_fmt.format(v) for v in left_vals],
-                [values_fmt.format(v) for v in right_vals],
-                [f"{v:.2f}x" for v in differences],
-            ],
-            fill_color=[zebra[:n], zebra[:n], zebra[:n], ["#dceffc"] * n],
-            font=dict(
-                size=font_size - 1,
-                color=[["#333333"] * n, ["#333333"] * n,
-                       ["#333333"] * n, ["#0a6cdd"] * n],
-            ),
+            values=columns,
+            fill_color=fills,
+            font=dict(size=font_size - 1, color=fonts),
             align="center",
             line_color="white",
             height=row_height,
         ),
     )
-
 
 def add_line_traces(fig, df, row, col, showlegend=True):
     for lib in (lib_prom_cpp_name, lib_boost_name):
@@ -136,20 +156,11 @@ def add_line_traces(fig, df, row, col, showlegend=True):
             row=row, col=col,
         )
 
-def metric_stats(df):
-    counts = sorted(df["metric_count"].unique())
-    prom_ops, boost_ops, differences = [], [], []
-    for c in counts:
-        prom = df[(df["library"] == lib_prom_cpp_name) & (df["metric_count"] == c)]["ops_per_sec"].values[0]
-        boost = df[(df["library"] == lib_boost_name) & (df["metric_count"] == c)]["ops_per_sec"].values[0]
-        prom_ops.append(prom / 1e3)
-        boost_ops.append(boost / 1e3)
-        differences.append(boost / prom)
-    return counts, prom_ops, boost_ops, differences
-
 def add_line_traces_metric(fig, df, row, col, showlegend=True):
-    for lib in (lib_prom_cpp_name, lib_boost_name):
+    for lib in library_order:
         d = df[df["library"] == lib].sort_values("metric_count")
+        if d.empty:
+            continue
         fig.add_trace(
             go.Scatter(
                 x=d["metric_count"],
@@ -167,3 +178,22 @@ def add_line_traces_metric(fig, df, row, col, showlegend=True):
             ),
             row=row, col=col,
         )
+
+def metric_ops(df, scale=1e3):
+    counts = sorted(df["metric_count"].unique())
+    ops = {}
+    for lib in library_order:
+        d = df[df["library"] == lib]
+        if d.empty:
+            continue
+        ops[lib] = [d[d["metric_count"] == c]["ops_per_sec"].values[0] / scale
+                    for c in counts]
+    return counts, ops
+
+def metric_stats3(df):
+    counts, ops = metric_ops(df)
+    prom, boost, proto = (ops[lib_prom_cpp_name], ops[lib_boost_name],
+                          ops[lib_boost_proto_name])
+    return (counts, prom, boost, proto,
+            [b / p for p, b in zip(prom, boost)],
+            [b / p for p, b in zip(prom, proto)])

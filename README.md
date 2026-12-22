@@ -12,7 +12,7 @@ Header-only, optimized for production, and designed to integrate naturally with 
 
 ## Why Boost.Prometheus?
 
-- **Both OpenMetrics 1.0 and Prometheus 0.0.4 text formats** — the response format is selected via the HTTP `Accept` header, so both formats can be served by the same exposer.
+- **Three exposition formats** — Prometheus 0.0.4 text, OpenMetrics 1.0 text, and [PrometheusProto](https://github.com/prometheus/client_model) (delimited protobuf). The format is negotiated per request via the HTTP `Accept` header, so a single exposer serves all of them.
 - **Heavily optimized** — See [benchmarks](bench/bench.ipynb).
 - **Boost.Asio exposer and Pushgateway** — HTTP exposition with gzip compression, authentication, and SSL/TLS.
 - **Header-only** — just include and go.

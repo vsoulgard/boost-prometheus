@@ -11,6 +11,7 @@
 #include <boost/prometheus/gzip_encode.hpp>
 #include <boost/prometheus/serialize.hpp>
 
+#include <boost/prometheus/detail/accept_negotiation.hpp>
 #include <boost/prometheus/detail/ssl_traits.hpp>
 #include <boost/prometheus/detail/static_allocator.hpp>
 #include <boost/prometheus/detail/string_buffer.hpp>
@@ -80,7 +81,7 @@ class exposer_session
         response_.body().reserve(4096);
     }
 
-    constexpr bool authorize(const auto& request) const
+    constexpr bool authorize([[maybe_unused]] const auto& request) const
     {
         if constexpr (has_auth == false)
         {
@@ -154,36 +155,62 @@ class exposer_session
     {
         response_.result(http::status::ok);
         auto* registry_ptr = exposer_->get_registry();
-        auto it = request.find(http::field::accept);
-        if (it != request.end() && it->value().find("application/openmetrics-text") != std::string_view::npos)
+        // RFC 9110 §5.3: repeated Accept fields are one comma-separated list.
+        accept_negotiator negotiator;
+        const auto accept_fields = request.equal_range(http::field::accept);
+        for (auto it = accept_fields.first; it != accept_fields.second; ++it)
+            negotiator.add(it->value());
+
+        const auto format = negotiator.result();
+
+        switch (format)
         {
-            response_.set(http::field::content_type, format::openmetrics_1_0::content_type);
-            if constexpr (has_static_registry)
+        case exposition_format::prometheus_proto:
+            if constexpr (supported_formats::prometheus_proto)
             {
-                serialize<format::openmetrics_1_0, typename StaticRegistry::type, false>(response_.body());
+                response_.set(http::field::content_type, format::prometheus_proto::content_type);
+                if constexpr (has_static_registry)
+                {
+                    serialize<format::prometheus_proto, typename StaticRegistry::type>(response_.body());
+                }
+                if (registry_ptr)
+                {
+                    serialize<format::prometheus_proto>(*registry_ptr, response_.body());
+                }
             }
-            if (registry_ptr)
+            return;
+        case exposition_format::openmetrics_1_0:
             {
-                serialize<format::openmetrics_1_0>(*registry_ptr, response_.body());
+                response_.set(http::field::content_type, format::openmetrics_1_0::content_type);
+                if constexpr (has_static_registry)
+                {
+                    serialize<format::openmetrics_1_0, typename StaticRegistry::type, false>(response_.body());
+                }
+                if (registry_ptr)
+                {
+                    serialize<format::openmetrics_1_0>(*registry_ptr, response_.body());
+                }
+                else
+                {
+                    constexpr std::string_view eof = "# EOF\n";
+                    format::append(eof, response_.body());
+                }
             }
-            else
+            return;
+        case exposition_format::prometheus_0_0_4:
+        default:
             {
-                constexpr std::string_view eof = "# EOF\n";
-                format::append(eof, response_.body());
+                response_.set(http::field::content_type, format::prometheus_0_0_4::content_type);
+                if constexpr (has_static_registry)
+                {
+                    serialize<format::prometheus_0_0_4, typename StaticRegistry::type>(response_.body());
+                }
+                if (registry_ptr)
+                {
+                    serialize<format::prometheus_0_0_4>(*registry_ptr, response_.body());
+                }
             }
-        }
-        else
-        {
-            // Fallback: Prometheus 0.0.4 format
-            response_.set(http::field::content_type, format::prometheus_0_0_4::content_type);
-            if constexpr (has_static_registry)
-            {
-                serialize<format::prometheus_0_0_4, typename StaticRegistry::type>(response_.body());
-            }
-            if (registry_ptr)
-            {
-                serialize<format::prometheus_0_0_4>(*registry_ptr, response_.body());
-            }
+            return;
         }
     }
 
@@ -271,6 +298,8 @@ public:
                 }
             }
 
+            // Prevent caches from serving mismatched content types or encodings.
+            response_.set(http::field::vary, "Accept, Accept-Encoding");
             response_.version(req.version());
             response_.keep_alive(req.keep_alive());
             response_.prepare_payload();

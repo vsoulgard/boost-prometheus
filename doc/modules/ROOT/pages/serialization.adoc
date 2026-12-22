@@ -19,7 +19,7 @@ This is useful for:
 
 == Formats
 
-Two exposition formats are supported, selected by the `FormatType`
+Three exposition formats are supported, selected by the `FormatType`
 template parameter:
 
 [cols="1,3", options="header"]
@@ -30,10 +30,13 @@ template parameter:
 | Prometheus text exposition format, version 0.0.4.
 
 | `format::openmetrics_1_0`
-| OpenMetrics text exposition format, version 1.0.
+| OpenMetrics text exposition format, https://prometheus.io/docs/specs/om/open_metrics_spec/[version 1.0].
+
+| `format::prometheus_proto`
+| https://github.com/prometheus/client_model/[PrometheusProto]: delimited protobuf, binary.
 |===
 
-The two formats differ in the set of metadata lines emitted (`# UNIT`,
+The two text formats differ in the set of metadata lines emitted (`# UNIT`,
 `# EOF`), in how gauge histograms and info metrics are represented, and
 in a few serialization details. See the
 https://prometheus.io/docs/specs/om/open_metrics_spec/[OpenMetrics
@@ -56,7 +59,7 @@ prometheus::serialize<prometheus::format::openmetrics_1_0>(reg, result);
 // `result` now contains the OpenMetrics 1.0 exposition.
 ----
 
-The same registry can be serialized in both formats, one after the
+The same registry can be serialized in all formats, one after the
 other:
 
 [source,cpp]
@@ -185,3 +188,21 @@ Output:
 requests_total 42
 # EOF
 ----
+
+=== Removing PrometheusProto at compile time
+
+[NOTE]
+====
+PrometheusProto can be removed from the binary **entirely**. Define
+`BOOST_PROMETHEUS_DISABLE_PROMETHEUS_PROTO` before including any library
+header — and the format disappears. Nothing is left behind:
+no dead code, no extra bytes per metric.
+
+A request that asks for protobuf is then served in one of the text formats,
+exactly as if the client had never mentioned protobuf.
+
+The macro must be defined **consistently for every translation unit** of the
+program — including the one that includes `boost/prometheus/src.hpp` when
+`BOOST_PROMETHEUS_SEPARATE_COMPILATION` is used. Mixing translation units
+compiled with different values is an ODR violation.
+====

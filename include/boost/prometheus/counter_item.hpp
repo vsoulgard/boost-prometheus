@@ -9,6 +9,7 @@
 #define BOOST_PROMETHEUS_COUNTER_ITEM_HPP
 
 #include <boost/prometheus/detail/gauge_internal.hpp>
+#include <boost/prometheus/detail/metric_item_params.hpp>
 #include <boost/prometheus/detail/types_fwd.hpp>
 
 #include <boost/assert.hpp>
@@ -58,6 +59,8 @@ class counter_item
 {
     using internal_type = detail::gauge_internal<double, AtomicPolicyType, false>;
 
+    static constexpr bool has_proto = internal_type::has_proto;
+
     internal_type internal_;
 
     // Serialization
@@ -81,6 +84,22 @@ public:
      */
     counter_item(std::string&& formatted_name)
     : internal_(std::move(formatted_name)) {}
+
+    /**
+     * \brief Constructs an item from a pre-serialized exposition name.
+     *
+     * \warning Do not call directly. This constructor is intended for
+     *          use by \ref counter_vec via `with_labels()`; the
+     *          `formatted_name` argument must be the fully serialized
+     *          exposition name produced by the parent vector's
+     *          serialization logic.
+     *
+     * \param params Pre-serialized cache (text + proto), e.g.
+     *        `requests_total{method="GET"}`. Moved into the item.
+     */
+    counter_item(detail::metric_item_params&& params)
+    requires (has_proto)
+    : internal_(std::move(params.formatted_name), std::move(params.proto)) {}
 
     /**
      * \brief Whether increments use atomic operations.
